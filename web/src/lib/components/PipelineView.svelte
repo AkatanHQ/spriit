@@ -27,6 +27,35 @@
 
 	let showManifest = $state(false);
 
+	type View = 'character' | 'palette' | 'turnaround' | 'expressions' | 'sheet';
+	const VIEWS: Array<{ id: View; step: PipelineStep['id']; num: string; label: string }> = [
+		{ id: 'character', step: 'character', num: '1', label: 'Hero' },
+		{ id: 'palette', step: 'palette', num: '2', label: 'Palette' },
+		{ id: 'turnaround', step: 'turnaround', num: '3', label: 'Turnaround' },
+		{ id: 'expressions', step: 'expressions', num: '4', label: 'Expressions' },
+		{ id: 'sheet', step: 'master_sheet', num: '5', label: 'Master Sheet' }
+	];
+
+	// Until you pick a tab yourself, follow the pipeline: show the newest stage with output,
+	// and the finished master sheet once it exists.
+	let picked = $state<View | null>(null);
+	let pickedFor = '';
+	$effect(() => {
+		if (sheet.id !== pickedFor) {
+			pickedFor = sheet.id;
+			picked = null;
+		}
+	});
+	const autoView = $derived.by<View>(() => {
+		if (sheet.assets.master_sheet) return 'sheet';
+		const live = [...VIEWS].reverse().find((v) => {
+			const st = stepById(v.step)?.status;
+			return st === 'running' || st === 'completed' || st === 'failed';
+		});
+		return live?.id ?? 'character';
+	});
+	const view = $derived<View>(picked ?? autoView);
+
 	const turnaroundOrder: Array<{ key: TurnaroundAngle; label: string }> = [
 		{ key: 'front', label: '01 · Front' },
 		{ key: 'three_quarter', label: '02 · 3/4 View' },
@@ -106,7 +135,35 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 </script>
 
 <div class="pipeline">
-	<!-- FINAL MASTER SHEET SPOTLIGHT (surfaces right at top once ready!) -->
+	<div class="sub-tabs" role="tablist" aria-label="Master sheet stages">
+		{#each VIEWS as v (v.id)}
+			{@const status = stepById(v.step)?.status ?? 'pending'}
+			<button
+				type="button"
+				role="tab"
+				aria-selected={view === v.id}
+				class:on={view === v.id}
+				onclick={() => (picked = v.id)}
+			>
+				<span class="st st-{status}">
+					{#if status === 'completed'}
+						<CheckCircle2 size={13} />
+					{:else if status === 'running'}
+						<Loader2 size={13} class="spin" />
+					{:else if status === 'failed'}
+						<AlertCircle size={13} />
+					{:else}
+						<span class="st-dot"></span>
+					{/if}
+				</span>
+				<span class="mono num">{v.num}</span>
+				{v.label}
+			</button>
+		{/each}
+	</div>
+
+	{#if view === 'sheet'}
+	<!-- FINAL MASTER SHEET -->
 	{#if sheet.assets.master_sheet}
 		<section class="card master-spotlight">
 			<header class="section-head">
@@ -179,16 +236,21 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 				</div>
 			{/if}
 		</section>
+	{:else}
+		<div class="card placeholder">
+			{#if stepById('master_sheet')?.status === 'running' || sheet.status === 'running' || sheet.status === 'queued'}
+				<Loader2 size={24} class="spin" />
+				<strong>Building the master sheet…</strong>
+				<span class="muted">It's assembled from stages 1–4. Open those tabs to watch them come in.</span>
+			{:else}
+				<Layers size={24} />
+				<strong>No master sheet yet</strong>
+				<span class="muted">{sheet.error ?? 'Waiting for stages 1–4.'}</span>
+			{/if}
+		</div>
 	{/if}
 
-	<!-- INTERMEDIATE STEPS WEBVIEW -->
-	<div class="stages-header">
-		<Sparkles size={16} />
-		<h3>How it was built</h3>
-		<span class="muted">Each stage feeds the next to lock the character’s identity.</span>
-	</div>
-
-	<div class="stage-grid">
+	{:else if view === 'character'}
 		<!-- STEP 1: HERO CHARACTER -->
 		<section class="card stage-card">
 			<header class="section-head compact">
@@ -236,6 +298,7 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 			</div>
 		</section>
 
+	{:else if view === 'palette'}
 		<!-- STEP 2: COLOR PALETTE -->
 		<section class="card stage-card">
 			<header class="section-head compact">
@@ -281,8 +344,8 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 				{/if}
 			</div>
 		</section>
-	</div>
 
+	{:else if view === 'turnaround'}
 	<!-- STEP 3: TURNAROUND VIEWS -->
 	<section class="card stage-card">
 		<header class="section-head compact">
@@ -361,6 +424,7 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 		</div>
 	</section>
 
+	{:else}
 	<!-- STEP 4: CORE EXPRESSIONS -->
 	<section class="card stage-card">
 		<header class="section-head compact">
@@ -440,9 +504,99 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 			{/if}
 		</div>
 	</section>
+	{/if}
 </div>
 
 <style>
+	.sub-tabs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		padding: 0.3rem;
+		border: 1px solid var(--border);
+		border-radius: 11px;
+		background: var(--surface);
+	}
+
+	.sub-tabs button {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.5rem 0.8rem;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
+		color: var(--muted);
+		font: inherit;
+		font-size: 0.85rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.sub-tabs button:hover {
+		color: var(--text);
+		background: var(--surface-muted);
+	}
+
+	.sub-tabs button.on {
+		background: var(--ink);
+		color: #ffffff;
+	}
+
+	.sub-tabs .num {
+		font-size: 0.7rem;
+		opacity: 0.6;
+	}
+
+	.st {
+		display: inline-flex;
+		color: var(--muted);
+	}
+
+	.st-completed {
+		color: var(--success);
+	}
+
+	.st-running,
+	.st-failed {
+		color: var(--primary);
+	}
+
+	.sub-tabs button.on .st {
+		color: #ffffff;
+	}
+
+	.st-dot {
+		display: inline-block;
+		width: 7px;
+		height: 7px;
+		margin: 0 3px;
+		border-radius: 50%;
+		background: var(--border-strong);
+	}
+
+	.placeholder {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.45rem;
+		min-height: 420px;
+		padding: 2rem;
+		text-align: center;
+		color: var(--muted);
+	}
+
+	.placeholder strong {
+		color: var(--text);
+	}
+
+	/* A single panel fills the pane now, so keep the tall hero render from blowing up. */
+	.hero-tile {
+		width: min(100%, 420px);
+		margin: 0 auto;
+	}
+
 	.pipeline {
 		display: flex;
 		flex-direction: column;
@@ -576,25 +730,8 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 		background: var(--surface);
 	}
 
-	.stages-header {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0.55rem;
-		padding-top: 0.35rem;
-		color: var(--primary);
-	}
 
-	.stages-header h3 {
-		color: var(--text);
-		font-size: 1.05rem;
-	}
 
-	.stage-grid {
-		display: grid;
-		grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
-		gap: 1.25rem;
-	}
 
 	.stage-body {
 		padding: 1rem 1.15rem 1.15rem;
@@ -715,10 +852,4 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 		}
 	}
 
-	@media (max-width: 960px) {
-
-		.stage-grid {
-			grid-template-columns: 1fr;
-		}
-	}
 </style>
