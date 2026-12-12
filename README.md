@@ -47,7 +47,7 @@ const sheet = await spriite.sheets.create({
   prompt: 'create a wizard with a green hat and a staff in pixel art',
   // reference_image: `data:image/png;base64,${fs.readFileSync('sketch.png', 'base64')}`,
   style: 'pixel-art',
-  model: 'google/gemini-3.1-flash-image',
+  model: 'google/gemini-nano-banana-3',
   expressions: ['happy', 'sad', 'angry', 'surprised'],
   wait: true,
 });

@@ -84,7 +84,7 @@
 	let prompt = $state('create a wizard with a green hat and a staff in pixel art');
 	let characterName = $state('');
 	let style = $state<StylePreset>('pixel-art');
-	let model = $state('google/gemini-3.1-flash-image');
+	let model = $state('google/gemini-nano-banana-3');
 	let generationMode = $state<GenerationMode>('detailed');
 	let selectedExpressions = $state<string[]>([...DEFAULT_EXPRESSIONS]);
 	let customExpression = $state('');

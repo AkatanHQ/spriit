@@ -59,7 +59,7 @@ const spriite = new Spriite({
 const sheet = await spriite.sheets.create({
   prompt: 'create a wizard with a green hat and a staff in pixel art',
   style: 'pixel-art',
-  model: 'google/gemini-3.1-flash-image',
+  model: 'google/gemini-nano-banana-3',
   expressions: ['happy', 'sad', 'angry', 'surprised'],
   wait: true,
 });
@@ -98,7 +98,7 @@ console.log('Final Master Sheet:', sheet.assets.master_sheet?.url);`
   -d '{
     "prompt": "create a wizard with a green hat and a staff in pixel art",
     "style": "pixel-art",
-    "model": "google/gemini-3.1-flash-image",
+    "model": "google/gemini-nano-banana-3",
     "generation_mode": "detailed",
     "expressions": ["happy", "sad", "angry", "surprised"],
     "wait": true
@@ -139,7 +139,7 @@ print("Animation Manifest:", sheet["animation_manifest"])`
   "status": "completed",
   "character_name": "Wizard with a green hat",
   "style": "pixel-art",
-  "model": "google/gemini-3.1-flash-image",
+  "model": "google/gemini-nano-banana-3",
   "assets": {
     "character": { "url": ".../character.png", "width": 896, "height": 1152 },
     "palette": {

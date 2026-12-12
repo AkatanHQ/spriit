@@ -7,6 +7,6 @@ export const config = {
   publicBaseUrl: (process.env.SPRIITE_PUBLIC_BASE_URL ?? `http://localhost:${process.env.PORT ?? 3400}`).replace(/\/+$/, ''),
   dataDir: path.resolve(process.env.SPRIITE_DATA_DIR ?? './data'),
   openRouterApiKey: process.env.OPENROUTER_API_KEY?.trim() ?? '',
-  defaultModel: process.env.SPRIITE_DEFAULT_MODEL?.trim() || 'google/gemini-3.1-flash-image',
+  defaultModel: process.env.SPRIITE_DEFAULT_MODEL?.trim() || 'google/gemini-nano-banana-3',
   requireApiKey: process.env.SPRIITE_REQUIRE_API_KEY === 'true',
 };

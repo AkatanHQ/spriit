@@ -29,6 +29,7 @@ export interface ImageGenerator {
 }
 
 const RECOMMENDED_MODEL_IDS = [
+  'google/gemini-nano-banana-3',
   'google/gemini-3.1-flash-image',
   'google/gemini-2.5-flash-image',
   'bytedance-seed/seedream-4.5',
@@ -38,6 +39,15 @@ const RECOMMENDED_MODEL_IDS = [
 ];
 
 const FALLBACK_MODELS: OpenRouterModelInfo[] = [
+  {
+    id: 'google/gemini-nano-banana-3',
+    name: 'Google: Nano Banana 3',
+    description: 'Latest Google image model, succeeding Nano Banana 2.1, with up to 14 reference images.',
+    max_reference_images: 14,
+    supported_aspect_ratios: ['1:1', '1:4', '1:8', '2:3', '3:2', '3:4', '4:1', '4:3', '4:5', '5:4', '8:1', '9:16', '16:9', '21:9'],
+    supported_resolutions: ['1K', '2K', '4K', '8K'],
+    recommended: true,
+  },
   {
     id: 'google/gemini-3.1-flash-image',
     name: 'Google: Nano Banana 2 (Gemini 3.1 Flash Image)',
