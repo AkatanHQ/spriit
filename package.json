@@ -2,6 +2,7 @@
   "name": "spriite",
   "version": "0.1.0",
   "description": "Character Master Sheet API & Studio powered by OpenRouter for consistent animations, videos, and images.",
+  "license": "MIT",
   "type": "module",
   "main": "dist/server.js",
   "scripts": {

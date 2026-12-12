@@ -2,6 +2,7 @@
   "name": "@spriite/sdk",
   "version": "0.1.0",
   "description": "Official JavaScript/TypeScript SDK for the Spriite Character Master Sheet API.",
+  "license": "MIT",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
