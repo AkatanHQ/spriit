@@ -101,8 +101,11 @@ describe('Spriite Master Sheet Pipeline & API', () => {
 
     assert.equal(sheet.status, 'completed');
     assert.equal(sheet.style, 'pixel-art');
-    assert.equal(sheet.steps.length, 5);
-    assert.ok(sheet.steps.every((s) => s.status === 'completed'));
+    assert.equal(sheet.steps.length, 6);
+    assert.ok(sheet.steps.slice(0, 5).every((s) => s.status === 'completed'));
+    // Stage 6 Animate is on demand
+    assert.equal(sheet.steps[5]?.id, 'animate');
+    assert.equal(sheet.steps[5]?.status, 'pending');
 
     // 1 hero + 4 turnaround views + 4 expressions = 9 calls
     assert.equal(spyGenerator.calls.length, 9);
@@ -165,6 +168,63 @@ describe('Spriite Master Sheet Pipeline & API', () => {
     assert.ok(seenEvents.some((e) => e.startsWith('asset_ready:turnaround:turnaround.strip')));
     assert.ok(seenEvents.some((e) => e.startsWith('asset_ready:expressions:expressions.strip')));
     assert.ok(seenEvents.some((e) => e.startsWith('completed:master_sheet:master_sheet')));
+  });
+
+  it('animates a completed master sheet into looping GIFs using the master sheet as reference', async () => {
+    const spriite = new Spriite({ baseUrl });
+    const sheet = await spriite.sheets.create({
+      prompt: 'create a wizard with a blue hat and a staff',
+      generation_mode: 'fast',
+      demo: true,
+      wait: true,
+    });
+    assert.equal(sheet.status, 'completed');
+
+    spyGenerator.calls.length = 0;
+    const animated = await spriite.sheets.animate(sheet.id, { actions: ['walk', 'jump'], frames: 8 });
+
+    assert.equal(animated.steps.find((s) => s.id === 'animate')?.status, 'completed');
+    for (const action of ['walk', 'jump'] as const) {
+      const anim = animated.animations?.[action];
+      assert.ok(anim, `${action} animation missing`);
+      assert.equal(anim.status, 'completed', anim.error ?? '');
+      assert.equal(anim.frames, 8);
+      assert.ok(anim.gif && anim.spritesheet && anim.source);
+
+      const gifRes = await fetch(anim.gif.url);
+      assert.equal(gifRes.status, 200);
+      const meta = await sharp(Buffer.from(await gifRes.arrayBuffer()), { animated: true }).metadata();
+      assert.equal(meta.format, 'gif');
+      assert.equal(meta.pages, 8);
+      assert.equal(meta.loop, 0);
+      assert.equal(meta.pageHeight, anim.frame_size?.height);
+
+      const stripMeta = await sharp(Buffer.from(await (await fetch(anim.spritesheet.url)).arrayBuffer())).metadata();
+      assert.equal(stripMeta.width, anim.frame_size!.width * 8);
+    }
+
+    // Demo sheets render with the demo generator, so the live spy sees nothing
+    assert.equal(spyGenerator.calls.length, 0);
+
+    // Unknown actions and frame counts are rejected
+    const bad = await fetch(`${baseUrl}/v1/sheets/${sheet.id}/animations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ actions: ['dance'], frames: 7 }),
+    });
+    assert.equal(bad.status, 422);
+  });
+
+  it('passes the master sheet + hero + side view as references when animating a live sheet', async () => {
+    const spriite = new Spriite({ baseUrl });
+    const sheet = await spriite.sheets.create({ prompt: 'a knight with a red cape', wait: true });
+    spyGenerator.calls.length = 0;
+    const animated = await spriite.sheets.animate(sheet.id, { actions: ['idle'], frames: 4, fps: 8 });
+    assert.equal(spyGenerator.calls.length, 1);
+    assert.equal(spyGenerator.calls[0]?.references?.length, 3);
+    assert.match(spyGenerator.calls[0]!.prompt, /exactly 4 animation frames/);
+    assert.equal(animated.animations?.idle?.fps, 8);
+    assert.equal(animated.animations?.idle?.status, 'completed');
   });
 
   it('creates, lists, and revokes API keys', async () => {

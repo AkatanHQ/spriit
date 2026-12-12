@@ -1,4 +1,5 @@
 import type {
+	AnimationAction,
 	ApiKeyRecord,
 	GenerationMode,
 	HealthInfo,
@@ -106,6 +107,22 @@ export async function listSheets(): Promise<MasterSheet[]> {
 export async function getSheet(id: string): Promise<MasterSheet> {
 	const res = await fetch(`/v1/sheets/${encodeURIComponent(id)}`, { headers: buildHeaders() });
 	if (!res.ok) throw new Error('Master sheet not found');
+	return (await res.json()) as MasterSheet;
+}
+
+export async function createAnimations(
+	sheetId: string,
+	payload: { actions: AnimationAction[]; frames: number; fps?: number }
+): Promise<MasterSheet> {
+	const res = await fetch(`/v1/sheets/${encodeURIComponent(sheetId)}/animations`, {
+		method: 'POST',
+		headers: buildHeaders(),
+		body: JSON.stringify({ ...payload, wait: false })
+	});
+	if (!res.ok) {
+		const errBody = await res.json().catch(() => null);
+		throw new Error(errBody?.error?.message ?? `Animate request failed (${res.status})`);
+	}
 	return (await res.json()) as MasterSheet;
 }
 

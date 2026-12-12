@@ -18,7 +18,8 @@ export type PipelineStepId =
   | 'palette'
   | 'turnaround'
   | 'expressions'
-  | 'master_sheet';
+  | 'master_sheet'
+  | 'animate';
 
 export type StepStatus = 'pending' | 'running' | 'completed' | 'failed';
 
@@ -101,6 +102,37 @@ export interface AnimationManifest {
   recommended_prompt_prefix: string;
 }
 
+export type AnimationAction = 'idle' | 'walk' | 'run' | 'fight' | 'jump';
+
+export type AnimationStatus = 'running' | 'completed' | 'failed';
+
+export interface SheetAnimation {
+  action: AnimationAction;
+  label: string;
+  status: AnimationStatus;
+  frames: number;
+  fps: number;
+  /** Looping animated GIF built from the extracted frames. */
+  gif: ImageAsset | null;
+  /** Normalized horizontal sprite strip (all frames, equal cells) for game engines. */
+  spritesheet: ImageAsset | null;
+  /** Raw model output the frames were cut from. */
+  source: ImageAsset | null;
+  frame_size: { width: number; height: number } | null;
+  error: string | null;
+  started_at: string;
+  completed_at: string | null;
+  cost_usd: number;
+}
+
+export interface CreateAnimationsInput {
+  actions: AnimationAction[];
+  frames?: number;
+  fps?: number;
+  model?: string;
+  wait?: boolean;
+}
+
 export interface SheetUsage {
   total_cost_usd: number;
   total_images: number;
@@ -122,6 +154,8 @@ export interface MasterSheet {
   layout: SheetLayout | null;
   animation_manifest: AnimationManifest;
   usage: SheetUsage;
+  /** Stage 6 output, keyed by action. Absent on sheets created before Animate existed. */
+  animations?: Partial<Record<AnimationAction, SheetAnimation>>;
   error: string | null;
   created_at: string;
   updated_at: string;

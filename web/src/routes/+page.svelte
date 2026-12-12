@@ -349,7 +349,11 @@
 	</form>
 
 	{#if activeSheet}
-		<PipelineView sheet={activeSheet} onInspectImage={(img) => (lightbox = img)} />
+		<PipelineView
+			sheet={activeSheet}
+			onInspectImage={(img) => (lightbox = img)}
+			onSheetUpdate={(updated) => (activeSheet = updated)}
+		/>
 	{:else}
 		<section class="empty-blueprint card">
 			<div class="bp-steps">

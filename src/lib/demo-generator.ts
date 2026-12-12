@@ -224,6 +224,52 @@ function renderFaceGroup(
   `;
 }
 
+/**
+ * Demo sprite strip: the side-view body posed per frame (bob, lean, lunge, jump arc) so the
+ * Animate stage can be exercised end-to-end without an OpenRouter key.
+ */
+function renderAnimationStripSvg(theme: DemoTheme, action: string, frames: number, rows: number, cols: number): string {
+  const cellW = 300;
+  const cellH = 340;
+  const width = cols * cellW;
+  const height = rows * cellH;
+  const parts: string[] = [];
+  for (let i = 0; i < frames; i++) {
+    const t = i / frames;
+    const wave = Math.sin(t * Math.PI * 2);
+    let dx = 0;
+    let dy = 0;
+    let rot = 0;
+    let sy = 1;
+    if (action === 'idle') {
+      dy = wave * 4;
+      sy = 1 - (wave + 1) * 0.01;
+    } else if (action === 'walk') {
+      dy = -Math.abs(wave) * 8;
+      rot = wave * 4;
+    } else if (action === 'run') {
+      dy = -Math.abs(wave) * 18;
+      rot = 10 + wave * 5;
+    } else if (action === 'fight') {
+      const strike = Math.max(0, Math.sin(t * Math.PI * 2 - 0.6));
+      dx = strike * 38 - (1 - strike) * 6;
+      rot = strike * 16 - 4;
+    } else if (action === 'jump') {
+      const air = Math.sin(t * Math.PI);
+      dy = -Math.pow(air, 0.8) * 70;
+      sy = i === 0 || i === frames - 1 ? 0.9 : 1;
+    }
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const ox = col * cellW + 22 + dx;
+    const oy = row * cellH + 90 + dy;
+    parts.push(
+      `<g transform="translate(${ox}, ${oy}) rotate(${rot}, 128, 227) translate(0, ${227 * (1 - sy)}) scale(0.5, ${0.5 * sy})">${renderBodyGroup(theme, 'side')}</g>`
+    );
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#FFFFFF"/>${parts.join('')}</svg>`;
+}
+
 export class DemoImageGenerator implements ImageGenerator {
   private readonly delayMs: number;
 
@@ -239,6 +285,17 @@ export class DemoImageGenerator implements ImageGenerator {
 
     const theme = themeFromPrompt(params.prompt);
     const p = params.prompt.toLowerCase();
+
+    if (p.includes('sprite sheet animation strip')) {
+      const frames = Number(p.match(/exactly (\d+) animation frames/)?.[1] ?? 8);
+      const grid = p.match(/(\d+) row\(s\) of (\d+)/);
+      const rows = Number(grid?.[1] ?? 1);
+      const cols = Number(grid?.[2] ?? frames);
+      const action = p.match(/action: (\w+)/)?.[1] ?? 'idle';
+      const svg = renderAnimationStripSvg(theme, action, frames, rows, cols);
+      const buffer = await sharp(Buffer.from(svg)).png().toBuffer();
+      return { buffer, mimeType: 'image/png', costUsd: 0, latencyMs: Date.now() - startedAt };
+    }
 
     let variant: Parameters<typeof renderCharacterSvg>[1] = 'hero';
     if (p.includes('4-view') || p.includes('four-view')) variant = 'turnaround_sheet';

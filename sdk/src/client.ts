@@ -1,4 +1,5 @@
 import type {
+  AnimateOptions,
   CreateSheetOptions,
   MasterSheet,
   ModelInfo,
@@ -72,6 +73,19 @@ class SheetsResource {
     });
     if (!res.ok) {
       throw new SpriiteError(res.status, `Failed to create master sheet: ${await res.text()}`);
+    }
+    return (await res.json()) as MasterSheet;
+  }
+
+  /** Stage 6 · Animate: render looping GIFs (+ sprite strips) from a completed master sheet. */
+  async animate(sheetId: string, options: AnimateOptions): Promise<MasterSheet> {
+    const res = await fetch(`${this.baseUrl}/v1/sheets/${encodeURIComponent(sheetId)}/animations`, {
+      method: 'POST',
+      headers: this.headers,
+      body: JSON.stringify({ ...options, wait: options.wait ?? true }),
+    });
+    if (!res.ok) {
+      throw new SpriiteError(res.status, `Failed to animate master sheet: ${await res.text()}`);
     }
     return (await res.json()) as MasterSheet;
   }

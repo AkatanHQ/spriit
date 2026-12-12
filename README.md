@@ -9,6 +9,7 @@
 3. **Stage 3 · Multi-Angle Turnaround** — Passes the Stage 1 Hero image as a visual reference (`input_references`) + locked HEX palette to generate **Front, 3/4, Side, and Back** views.
 4. **Stage 4 · Core Expressions** — Passes **both** the Stage 1 Hero image **and** the Stage 3 Turnaround strip as dual references to generate consistent core faces (**happy, sad, angry, surprised**, or custom expressions).
 5. **Stage 5 · Master Sheet Assembly** — Merges all assets into a single `2400×1600` studio Master Sheet PNG + structured JSON manifest (`layout.regions` + `animation_manifest`) ready for downstream video/animation pipelines.
+6. **Stage 6 · Animate** *(on demand)* — Pick any of **idle, walking, running, fighting, jumping** and a frame count (**4, 6, 8 or 12**). For each action the model draws the whole cycle as one sprite strip using the Master Sheet, Hero and Side view as references; Spriite then slices the strip into frames, centers each on the upper body, pins the feet to one ground line (jumps keep their height), and returns a looping **animated GIF** plus an equal-cell **PNG sprite strip** for game engines.
 
 ## Quick start
 
@@ -52,6 +53,13 @@ const sheet = await spriite.sheets.create({
 
 console.log(sheet.assets.master_sheet?.url);
 console.log(sheet.animation_manifest);
+
+// Stage 6 · Animate
+const animated = await spriite.sheets.animate(sheet.id, {
+  actions: ['idle', 'walk', 'run', 'fight', 'jump'],
+  frames: 8,
+});
+console.log(animated.animations?.walk?.gif?.url);
 ```
 
 ### Main HTTP endpoints
@@ -65,5 +73,6 @@ console.log(sheet.animation_manifest);
 | `GET` | `/v1/sheets/:id` | Get full sheet manifest, intermediate assets, palette & regions |
 | `GET` | `/v1/sheets/:id/events` | Real-time SSE stream of intermediate steps |
 | `GET` | `/v1/sheets/:id/image` | Direct `2400×1600` Master Sheet PNG |
+| `POST` | `/v1/sheets/:id/animations` | Stage 6: `{ actions: ['idle','walk','run','fight','jump'], frames: 8, fps?, wait? }` → GIF + sprite strip per action |
 | `DELETE` | `/v1/sheets/:id` | Delete a master sheet and its assets |
 | `POST / GET / DELETE` | `/v1/api-keys` | Manage Bearer API keys (`spr_live_…`) |

@@ -28,3 +28,18 @@ export const createSheetSchema = z.object({
 });
 
 export type CreateSheetPayload = z.infer<typeof createSheetSchema>;
+
+export const createAnimationsSchema = z.object({
+  actions: z
+    .array(z.enum(['idle', 'walk', 'run', 'fight', 'jump']))
+    .min(1, 'Pick at least one action')
+    .max(5),
+  frames: z
+    .number()
+    .int()
+    .refine((n) => [4, 6, 8, 12].includes(n), 'frames must be 4, 6, 8 or 12')
+    .default(8),
+  fps: z.number().int().min(2).max(30).optional(),
+  model: z.string().trim().min(3).max(160).optional(),
+  wait: z.boolean().default(false),
+});

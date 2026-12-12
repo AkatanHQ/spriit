@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { Router } from 'express';
-import { createSheetSchema } from './sheets.schema.js';
-import type { SheetsService } from './sheets.service.js';
+import { createAnimationsSchema, createSheetSchema } from './sheets.schema.js';
+import { SheetRequestError, type SheetsService } from './sheets.service.js';
 
 function resolvePublicBaseUrl(req: Request): string {
   const host = req.get('host');
@@ -64,6 +64,40 @@ export function createSheetsRouter(service: SheetsService): Router {
       }
       res.json(sheet);
     } catch (err) {
+      next(err);
+    }
+  });
+
+  // Stage 6 · Animate: turn a completed master sheet into looping GIFs per action
+  router.post('/:id/animations', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const parsed = createAnimationsSchema.safeParse(req.body ?? {});
+      if (!parsed.success) {
+        res.status(422).json({
+          error: {
+            code: 'validation_error',
+            message: parsed.error.issues[0]?.message ?? 'Invalid animation request',
+            issues: parsed.error.issues,
+          },
+        });
+        return;
+      }
+      const headerOpenRouterKey = req.get('x-openrouter-key')?.trim();
+      const publicBaseUrl = resolvePublicBaseUrl(req);
+      const sheet = await service.createAnimations(String(req.params.id), parsed.data, {
+        openRouterApiKey: headerOpenRouterKey || undefined,
+        publicBaseUrl: publicBaseUrl || undefined,
+      });
+      if (!sheet) {
+        res.status(404).json({ error: { code: 'not_found', message: 'Master sheet not found' } });
+        return;
+      }
+      res.status(parsed.data.wait ? 201 : 202).json(sheet);
+    } catch (err) {
+      if (err instanceof SheetRequestError) {
+        res.status(err.statusCode).json({ error: { code: err.code, message: err.message } });
+        return;
+      }
       next(err);
     }
   });

@@ -60,6 +60,33 @@ export class SheetStorage {
     };
   }
 
+  /** Stores an already-encoded file (e.g. an animated GIF) without re-encoding it to PNG. */
+  async saveFile(params: {
+    sheetId: string;
+    id: string;
+    label: string;
+    filename: string;
+    buffer: Buffer;
+    mimeType: string;
+    width: number;
+    height: number;
+    publicBaseUrl?: string;
+  }): Promise<ImageAsset> {
+    await this.ensureDir(params.sheetId);
+    const name = path.basename(params.filename);
+    await fs.writeFile(this.assetFilePath(params.sheetId, name), params.buffer);
+    const baseUrl = (params.publicBaseUrl ?? config.publicBaseUrl).replace(/\/+$/, '');
+    return {
+      id: params.id,
+      label: params.label,
+      filename: name,
+      url: `${baseUrl}/assets/${encodeURIComponent(params.sheetId)}/${encodeURIComponent(name)}`,
+      width: params.width,
+      height: params.height,
+      mime_type: params.mimeType,
+    };
+  }
+
   async readAssetBuffer(sheetId: string, filename: string): Promise<Buffer> {
     return fs.readFile(this.assetFilePath(sheetId, filename));
   }

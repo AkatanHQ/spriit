@@ -1,17 +1,28 @@
 import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { config } from '../../config.js';
+import {
+  ANIMATION_PRESETS,
+  DEFAULT_FRAMES,
+  composeSpriteStrip,
+  encodeGif,
+  extractFrames,
+  gridFor,
+} from '../../lib/animator.js';
 import { composeLabeledStrip, composeMasterSheet, type StripPanel } from '../../lib/compositor.js';
 import { DemoImageGenerator } from '../../lib/demo-generator.js';
 import { OpenRouterImageGenerator, type ImageGenerator } from '../../lib/openrouter.js';
 import { extractPalette, renderPaletteImage } from '../../lib/palette.js';
 import { SheetStorage } from '../../lib/storage.js';
 import type {
+  AnimationAction,
+  CreateAnimationsInput,
   CreateSheetInput,
   MasterSheet,
   PaletteColor,
   PipelineStep,
   PipelineStepId,
+  SheetAnimation,
   SheetEvent,
   StylePreset,
   TurnaroundAngle,
@@ -77,6 +88,19 @@ function inferStyleFromPrompt(prompt: string, requested?: StylePreset): StylePre
   return 'auto';
 }
 
+function createAnimateStep(): PipelineStep {
+  return {
+    id: 'animate',
+    title: '6. Animate',
+    description: 'On demand: turn the master sheet into looping GIFs (idle, walk, run, fight, jump).',
+    status: 'pending',
+    started_at: null,
+    completed_at: null,
+    duration_ms: null,
+    error: null,
+  };
+}
+
 function createInitialSteps(): PipelineStep[] {
   return [
     {
@@ -129,6 +153,7 @@ function createInitialSteps(): PipelineStep[] {
       duration_ms: null,
       error: null,
     },
+    createAnimateStep(),
   ];
 }
 
@@ -310,6 +335,192 @@ export class SheetsService {
   async deleteSheet(sheetId: string): Promise<boolean> {
     this.liveSheets.delete(sheetId);
     return this.storage.deleteSheet(sheetId);
+  }
+
+  // ==================================================================
+  // STAGE 6: Animate — master sheet → looping GIFs per action
+  // ==================================================================
+
+  private readonly saveChains = new Map<string, Promise<void>>();
+
+  /** Serializes manifest writes so parallel animation jobs never interleave on sheet.json. */
+  private persist(sheet: MasterSheet): Promise<void> {
+    const prev = this.saveChains.get(sheet.id) ?? Promise.resolve();
+    const next = prev.catch(() => undefined).then(() => this.storage.saveSheet(sheet));
+    this.saveChains.set(sheet.id, next);
+    return next;
+  }
+
+  async createAnimations(
+    sheetId: string,
+    input: CreateAnimationsInput,
+    options: RunOptions = {}
+  ): Promise<MasterSheet | null> {
+    const sheet = this.liveSheets.get(sheetId) ?? (await this.storage.loadSheet(sheetId));
+    if (!sheet) return null;
+
+    if (sheet.status !== 'completed' || !sheet.assets.master_sheet || !sheet.assets.character) {
+      throw new SheetRequestError(409, 'not_ready', 'Animate needs a completed master sheet first.');
+    }
+    sheet.animations ??= {};
+    if (Object.values(sheet.animations).some((a) => a?.status === 'running')) {
+      throw new SheetRequestError(409, 'busy', 'Animations for this sheet are already being generated.');
+    }
+    if (!sheet.steps.some((s) => s.id === 'animate')) {
+      sheet.steps.push(createAnimateStep());
+    }
+
+    const actions = [...new Set(input.actions)];
+    const frames = input.frames ?? DEFAULT_FRAMES;
+    const now = new Date().toISOString();
+    for (const action of actions) {
+      sheet.animations[action] = {
+        action,
+        label: ANIMATION_PRESETS[action].label,
+        status: 'running',
+        frames,
+        fps: input.fps ?? ANIMATION_PRESETS[action].fps,
+        gif: null,
+        spritesheet: null,
+        source: null,
+        frame_size: null,
+        error: null,
+        started_at: now,
+        completed_at: null,
+        cost_usd: 0,
+      };
+    }
+
+    this.liveSheets.set(sheet.id, sheet);
+    this.setStep(sheet, 'animate', 'running');
+    await this.persist(sheet);
+
+    const job = this.runAnimations(sheet, actions, input, options);
+    if (input.wait) {
+      await job;
+    } else {
+      job.catch(() => undefined);
+    }
+    return structuredClone(sheet);
+  }
+
+  private async runAnimations(
+    sheet: MasterSheet,
+    actions: AnimationAction[],
+    input: CreateAnimationsInput,
+    options: RunOptions
+  ): Promise<void> {
+    const generator = options.generatorOverride ?? (sheet.demo_mode ? this.demoGenerator : this.liveGenerator);
+    const publicBaseUrl = options.publicBaseUrl ?? config.publicBaseUrl;
+    const model = input.model?.trim() || sheet.model.replace(/\s*\(demo\)$/, '');
+    const styleDirective = STYLE_DIRECTIVES[sheet.style];
+    const paletteDesc = formatPaletteInstruction(sheet.assets.palette?.colors ?? []);
+
+    const references = [
+      { buffer: await this.storage.readAssetBuffer(sheet.id, sheet.assets.master_sheet!.filename), mimeType: 'image/png' },
+      { buffer: await this.storage.readAssetBuffer(sheet.id, sheet.assets.character!.filename), mimeType: 'image/png' },
+    ];
+    const side = sheet.assets.turnaround.views.side;
+    if (side) {
+      references.push({ buffer: await this.storage.readAssetBuffer(sheet.id, side.filename), mimeType: 'image/png' });
+    }
+
+    await Promise.all(
+      actions.map(async (action) => {
+        const entry = sheet.animations![action]!;
+        const preset = ANIMATION_PRESETS[action];
+        const { rows, cols } = gridFor(entry.frames);
+        // Fresh filenames on every run: /assets is served with immutable caching.
+        const tag = crypto.randomBytes(3).toString('hex');
+
+        try {
+          const prompt = [
+            `Create a 2D game sprite sheet animation strip of the EXACT same character shown in the reference images (the master character sheet, hero render${side ? ' and side profile' : ''}) — "${sheet.character_name}".`,
+            `Action: ${action}. Animate ${preset.cycle}`,
+            `Layout: exactly ${entry.frames} animation frames arranged in a grid of ${rows} row(s) of ${cols}, read left-to-right then top-to-bottom, in chronological order. Each frame occupies an equal cell with generous empty white space between frames so no two poses touch or overlap.`,
+            'Every frame shows the FULL body head-to-toe in a side view facing right, at the identical scale, on one shared invisible ground line. The last frame must flow seamlessly back into the first so the animation loops.',
+            `Keep the exact face, proportions, outfit, accessories and art style from the master sheet. Style: ${styleDirective}.`,
+            paletteDesc ? `Strict color lock — use ONLY these colors: ${paletteDesc}.` : '',
+            'Solid pure white background (#FFFFFF) everywhere. No ground shadows, no motion lines, no speed effects, no text, no frame numbers, no borders, no grid lines.',
+          ]
+            .filter(Boolean)
+            .join(' ');
+
+          const res = await generator.generateImage({
+            model,
+            prompt,
+            aspectRatio: '16:9',
+            references,
+            apiKey: options.openRouterApiKey,
+          });
+          sheet.usage.total_cost_usd = Number((sheet.usage.total_cost_usd + res.costUsd).toFixed(6));
+          sheet.usage.total_images += 1;
+          sheet.usage.total_latency_ms += res.latencyMs;
+          entry.cost_usd = res.costUsd;
+
+          entry.source = await this.storage.saveImage({
+            sheetId: sheet.id,
+            id: `anim_${action}_source`,
+            label: `${preset.label} · raw strip`,
+            filename: `anim-${action}-source-${tag}.png`,
+            buffer: res.buffer,
+            prompt,
+            costUsd: res.costUsd,
+            latencyMs: res.latencyMs,
+            publicBaseUrl,
+          });
+
+          const extracted = await extractFrames(res.buffer, {
+            frames: entry.frames,
+            anchor: preset.anchor,
+            pixelArt: sheet.style === 'pixel-art',
+          });
+
+          const gif = await encodeGif(extracted.frames, entry.fps);
+          entry.gif = await this.storage.saveFile({
+            sheetId: sheet.id,
+            id: `anim_${action}_gif`,
+            label: `${preset.label} · ${extracted.frames.length} frames @ ${entry.fps}fps`,
+            filename: `anim-${action}-${tag}.gif`,
+            buffer: gif,
+            mimeType: 'image/gif',
+            width: extracted.width,
+            height: extracted.height,
+            publicBaseUrl,
+          });
+
+          const strip = await composeSpriteStrip(extracted.frames, extracted.width, extracted.height);
+          entry.spritesheet = await this.storage.saveImage({
+            sheetId: sheet.id,
+            id: `anim_${action}_spritesheet`,
+            label: `${preset.label} · sprite strip (${extracted.frames.length}×${extracted.width}×${extracted.height})`,
+            filename: `anim-${action}-strip-${tag}.png`,
+            buffer: strip,
+            publicBaseUrl,
+          });
+
+          entry.frames = extracted.frames.length;
+          entry.frame_size = { width: extracted.width, height: extracted.height };
+          entry.status = 'completed';
+        } catch (err) {
+          entry.status = 'failed';
+          entry.error = err instanceof Error ? err.message : 'Animation failed';
+        }
+        entry.completed_at = new Date().toISOString();
+        sheet.updated_at = entry.completed_at;
+        this.emit(sheet, 'asset_ready', { step: 'animate', asset_key: `animations.${action}` });
+        await this.persist(sheet);
+      })
+    );
+
+    const results = actions.map((a) => sheet.animations![a]!);
+    const failed = results.filter((r) => r.status === 'failed');
+    if (failed.length === results.length) {
+      this.setStep(sheet, 'animate', 'failed', failed.map((f) => `${f.label}: ${f.error}`).join(' · '));
+    } else {
+      this.setStep(sheet, 'animate', 'completed');
+    }
+    await this.persist(sheet);
   }
 
   private async runPipeline(
@@ -668,5 +879,16 @@ export class SheetsService {
       this.emit(sheet, 'failed', { step: currentStep, message });
       return structuredClone(sheet);
     }
+  }
+}
+
+export class SheetRequestError extends Error {
+  constructor(
+    public readonly statusCode: number,
+    public readonly code: string,
+    message: string
+  ) {
+    super(message);
+    this.name = 'SheetRequestError';
   }
 }

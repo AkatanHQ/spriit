@@ -10,7 +10,43 @@ export type StylePreset =
 export type TurnaroundAngle = 'front' | 'three_quarter' | 'side' | 'back';
 export type GenerationMode = 'detailed' | 'fast';
 export type SheetStatus = 'queued' | 'running' | 'completed' | 'failed';
-export type PipelineStepId = 'character' | 'palette' | 'turnaround' | 'expressions' | 'master_sheet';
+export type PipelineStepId =
+  | 'character'
+  | 'palette'
+  | 'turnaround'
+  | 'expressions'
+  | 'master_sheet'
+  | 'animate';
+
+export type AnimationAction = 'idle' | 'walk' | 'run' | 'fight' | 'jump';
+
+export interface AnimateOptions {
+  /** Which cycles to render. */
+  actions: AnimationAction[];
+  /** Frames per cycle: 4, 6, 8 (default) or 12. */
+  frames?: 4 | 6 | 8 | 12;
+  /** Playback speed; defaults per action (idle 6, walk 10, run 14, fight 12, jump 10). */
+  fps?: number;
+  model?: string;
+  /** Wait for the GIFs (default true). */
+  wait?: boolean;
+}
+
+export interface SheetAnimation {
+  action: AnimationAction;
+  label: string;
+  status: 'running' | 'completed' | 'failed';
+  frames: number;
+  fps: number;
+  gif: ImageAsset | null;
+  spritesheet: ImageAsset | null;
+  source: ImageAsset | null;
+  frame_size: { width: number; height: number } | null;
+  error: string | null;
+  started_at: string;
+  completed_at: string | null;
+  cost_usd: number;
+}
 export type StepStatus = 'pending' | 'running' | 'completed' | 'failed';
 
 export interface SpriiteConfig {
@@ -113,6 +149,7 @@ export interface MasterSheet {
     total_images: number;
     total_latency_ms: number;
   };
+  animations?: Partial<Record<AnimationAction, SheetAnimation>>;
   error: string | null;
   created_at: string;
   updated_at: string;

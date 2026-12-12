@@ -14,15 +14,18 @@
 		UserRound
 	} from '@lucide/svelte';
 	import type { MasterSheet, PipelineStep, TurnaroundAngle } from '$lib/types';
+	import AnimateStage from './AnimateStage.svelte';
 	import CodeBlock from './CodeBlock.svelte';
 	import PaletteBar from './PaletteBar.svelte';
 
 	let {
 		sheet,
-		onInspectImage
+		onInspectImage,
+		onSheetUpdate
 	}: {
 		sheet: MasterSheet;
 		onInspectImage: (img: { src: string; title: string; subtitle?: string }) => void;
+		onSheetUpdate: (sheet: MasterSheet) => void;
 	} = $props();
 
 	let showManifest = $state(false);
@@ -257,6 +260,11 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 				</div>
 			{/if}
 		</section>
+	{/if}
+
+	<!-- STAGE 6 · ANIMATE (on demand, once the master sheet exists) -->
+	{#if sheet.status === 'completed' && sheet.assets.master_sheet}
+		<AnimateStage {sheet} {onSheetUpdate} {onInspectImage} />
 	{/if}
 
 	<!-- INTERMEDIATE STEPS WEBVIEW -->
@@ -563,7 +571,7 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 
 	.step-track {
 		display: grid;
-		grid-template-columns: repeat(5, minmax(0, 1fr));
+		grid-template-columns: repeat(6, minmax(0, 1fr));
 		gap: 0.6rem;
 	}
 
@@ -892,7 +900,7 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 
 	@media (max-width: 960px) {
 		.step-track {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 
 		.stage-grid {
