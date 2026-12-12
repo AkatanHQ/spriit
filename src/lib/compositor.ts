@@ -44,7 +44,7 @@ function truncate(input: string, max: number): string {
 
 function contrastText(rgb: [number, number, number]): string {
   const luminance = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
-  return luminance > 0.62 ? '#141816' : '#FFFFFF';
+  return luminance > 0.62 ? '#1C0C0C' : '#FFFFFF';
 }
 
 async function fitImageIntoBox(
@@ -81,18 +81,18 @@ export async function composeLabeledStrip(
       const x = pad + idx * (cellWidth + gap);
       const y = headerH;
       return `
-        <rect x="${x}" y="${y}" width="${cellWidth}" height="${cellHeight + labelH}" rx="12" fill="#FFFFFF" stroke="#DFE3DF" stroke-width="1.5" />
-        <rect x="${x}" y="${y + cellHeight}" width="${cellWidth}" height="${labelH}" rx="0" fill="#F2F4F2" />
-        <line x1="${x}" y1="${y + cellHeight}" x2="${x + cellWidth}" y2="${y + cellHeight}" stroke="#DFE3DF" stroke-width="1" />
-        <text x="${x + 14}" y="${y + cellHeight + 24}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1" fill="#141816">${String(idx + 1).padStart(2, '0')} · ${escapeXml(panel.label.toUpperCase())}</text>
+        <rect x="${x}" y="${y}" width="${cellWidth}" height="${cellHeight + labelH}" rx="12" fill="#FFFFFF" stroke="#E3DEDA" stroke-width="1.5" />
+        <rect x="${x}" y="${y + cellHeight}" width="${cellWidth}" height="${labelH}" rx="0" fill="#F2F0EE" />
+        <line x1="${x}" y1="${y + cellHeight}" x2="${x + cellWidth}" y2="${y + cellHeight}" stroke="#E3DEDA" stroke-width="1" />
+        <text x="${x + 14}" y="${y + cellHeight + 24}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1" fill="#1C0C0C">${String(idx + 1).padStart(2, '0')} · ${escapeXml(panel.label.toUpperCase())}</text>
       `;
     })
     .join('\n');
 
   const bgSvg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-      <rect width="${width}" height="${height}" fill="#F6F7F5" />
-      <text x="${pad}" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.8" fill="#0F9D68">${escapeXml(sectionTitle.toUpperCase())}</text>
+      <rect width="${width}" height="${height}" fill="#F5F5F5" />
+      <text x="${pad}" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.8" fill="#B8001F">${escapeXml(sectionTitle.toUpperCase())}</text>
       ${frameRects}
     </svg>
   `;
@@ -180,11 +180,11 @@ export async function composeMasterSheet(
       });
       return `
         <g transform="translate(${sx}, ${swatchY})">
-          <rect x="0" y="0" width="${swatchW}" height="${swatchH}" rx="10" fill="#FAFBFA" stroke="#E2E6E2" stroke-width="1.2" />
+          <rect x="0" y="0" width="${swatchW}" height="${swatchH}" rx="10" fill="#FAF8F7" stroke="#E6E1DD" stroke-width="1.2" />
           <rect x="6" y="6" width="${swatchW - 12}" height="${swatchH - 56}" rx="7" fill="${color.hex}" />
           <text x="14" y="27" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="${fg}" opacity="0.92">${escapeXml(color.role.toUpperCase())}</text>
-          <text x="12" y="${swatchH - 28}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700" fill="#141816">${color.hex}</text>
-          <text x="12" y="${swatchH - 11}" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#637069">${escapeXml(color.name)}</text>
+          <text x="12" y="${swatchH - 28}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700" fill="#1C0C0C">${color.hex}</text>
+          <text x="12" y="${swatchH - 11}" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#6E6358">${escapeXml(color.name)}</text>
         </g>
       `;
     })
@@ -219,9 +219,9 @@ export async function composeMasterSheet(
       });
 
       turnaroundCellsSvg += `
-        <rect x="${cx}" y="${cellTop}" width="${cellW}" height="${cellTotalH}" rx="10" fill="#FFFFFF" stroke="#E2E6E2" stroke-width="1.2" />
-        <line x1="${cx}" y1="${cellTop + imgH}" x2="${cx + cellW}" y2="${cellTop + imgH}" stroke="#E7EBE7" stroke-width="1" />
-        <text x="${cx + 12}" y="${cellTop + imgH + 23}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" letter-spacing="0.9" fill="#141816">${String(i + 1).padStart(2, '0')} · ${escapeXml(panel.label.toUpperCase())}</text>
+        <rect x="${cx}" y="${cellTop}" width="${cellW}" height="${cellTotalH}" rx="10" fill="#FFFFFF" stroke="#E6E1DD" stroke-width="1.2" />
+        <line x1="${cx}" y1="${cellTop + imgH}" x2="${cx + cellW}" y2="${cellTop + imgH}" stroke="#E9E5E2" stroke-width="1" />
+        <text x="${cx + 12}" y="${cellTop + imgH + 23}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" letter-spacing="0.9" fill="#1C0C0C">${String(i + 1).padStart(2, '0')} · ${escapeXml(panel.label.toUpperCase())}</text>
       `;
     }
   } else if (input.turnaroundStripFallback) {
@@ -238,7 +238,7 @@ export async function composeMasterSheet(
       width: stripW,
       height: cellTotalH,
     });
-    turnaroundCellsSvg += `<rect x="${stripX}" y="${cellTop}" width="${stripW}" height="${cellTotalH}" rx="10" fill="#FFFFFF" stroke="#E2E6E2" stroke-width="1.2" />`;
+    turnaroundCellsSvg += `<rect x="${stripX}" y="${cellTop}" width="${stripW}" height="${cellTotalH}" rx="10" fill="#FFFFFF" stroke="#E6E1DD" stroke-width="1.2" />`;
   }
 
   // Expressions section
@@ -268,9 +268,9 @@ export async function composeMasterSheet(
       });
 
       expressionCellsSvg += `
-        <rect x="${cx}" y="${exprTop}" width="${cellW}" height="${exprTotalH}" rx="10" fill="#FFFFFF" stroke="#E2E6E2" stroke-width="1.2" />
-        <line x1="${cx}" y1="${exprTop + imgH}" x2="${cx + cellW}" y2="${exprTop + imgH}" stroke="#E7EBE7" stroke-width="1" />
-        <text x="${cx + 12}" y="${exprTop + imgH + 23}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" letter-spacing="0.9" fill="#141816">${escapeXml(panel.label.toUpperCase())}</text>
+        <rect x="${cx}" y="${exprTop}" width="${cellW}" height="${exprTotalH}" rx="10" fill="#FFFFFF" stroke="#E6E1DD" stroke-width="1.2" />
+        <line x1="${cx}" y1="${exprTop + imgH}" x2="${cx + cellW}" y2="${exprTop + imgH}" stroke="#E9E5E2" stroke-width="1" />
+        <text x="${cx + 12}" y="${exprTop + imgH + 23}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" letter-spacing="0.9" fill="#1C0C0C">${escapeXml(panel.label.toUpperCase())}</text>
       `;
     }
   } else if (input.expressionStripFallback) {
@@ -287,7 +287,7 @@ export async function composeMasterSheet(
       width: stripW,
       height: exprTotalH,
     });
-    expressionCellsSvg += `<rect x="${stripX}" y="${exprTop}" width="${stripW}" height="${exprTotalH}" rx="10" fill="#FFFFFF" stroke="#E2E6E2" stroke-width="1.2" />`;
+    expressionCellsSvg += `<rect x="${stripX}" y="${exprTop}" width="${stripW}" height="${exprTotalH}" rx="10" fill="#FFFFFF" stroke="#E6E1DD" stroke-width="1.2" />`;
   }
 
   // Height reference dashed guide lines across turnaround strip
@@ -299,71 +299,71 @@ export async function composeMasterSheet(
     <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
       <defs>
         <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
-          <circle cx="2" cy="2" r="1" fill="#D8DDD8" />
+          <circle cx="2" cy="2" r="1" fill="#DBD5D0" />
         </pattern>
       </defs>
 
       <!-- Background -->
-      <rect width="${width}" height="${height}" fill="#F3F5F2" />
+      <rect width="${width}" height="${height}" fill="#F3F1EF" />
       <rect width="${width}" height="${height}" fill="url(#dotGrid)" opacity="0.7" />
 
       <!-- Top Header -->
-      <rect x="0" y="0" width="${width}" height="${headerH}" fill="#111614" />
-      <rect x="${pad}" y="27" width="42" height="42" rx="10" fill="#0F9D68" />
+      <rect x="0" y="0" width="${width}" height="${headerH}" fill="#1C0C0C" />
+      <rect x="${pad}" y="27" width="42" height="42" rx="10" fill="#B8001F" />
       <rect x="${pad + 10}" y="37" width="8" height="8" rx="1.5" fill="#FFFFFF" />
       <rect x="${pad + 24}" y="37" width="8" height="8" rx="1.5" fill="#FFFFFF" />
-      <rect x="${pad + 10}" y="51" width="22" height="8" rx="2" fill="#A7F3D0" />
+      <rect x="${pad + 10}" y="51" width="22" height="8" rx="2" fill="#F2C4CC" />
 
-      <text x="${pad + 58}" y="46" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="2.2" fill="#34D399">SPRIITE // MASTER CHARACTER SHEET</text>
+      <text x="${pad + 58}" y="46" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="2.2" fill="#FF4D6A">SPRIITE // MASTER CHARACTER SHEET</text>
       <text x="${pad + 58}" y="73" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#FFFFFF">${escapeXml(truncate(input.characterName, 44))}</text>
 
       <!-- Header Metadata Pills -->
       <g transform="translate(${width - pad - 560}, 28)">
-        <rect x="0" y="0" width="160" height="40" rx="8" fill="#1D2622" stroke="#2D3A34" />
-        <text x="14" y="16" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#8A9C93">STYLE</text>
-        <text x="14" y="32" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#E6EFEA">${escapeXml(input.style.toUpperCase())}</text>
+        <rect x="0" y="0" width="160" height="40" rx="8" fill="#2A1818" stroke="#3A2424" />
+        <text x="14" y="16" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#A1958A">STYLE</text>
+        <text x="14" y="32" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#F3EDEA">${escapeXml(input.style.toUpperCase())}</text>
 
-        <rect x="172" y="0" width="248" height="40" rx="8" fill="#1D2622" stroke="#2D3A34" />
-        <text x="186" y="16" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#8A9C93">OPENROUTER MODEL</text>
-        <text x="186" y="32" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#E6EFEA">${escapeXml(truncate(input.model, 28))}</text>
+        <rect x="172" y="0" width="248" height="40" rx="8" fill="#2A1818" stroke="#3A2424" />
+        <text x="186" y="16" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#A1958A">OPENROUTER MODEL</text>
+        <text x="186" y="32" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#F3EDEA">${escapeXml(truncate(input.model, 28))}</text>
 
-        <rect x="432" y="0" width="128" height="40" rx="8" fill="#0B3D2C" stroke="#0F9D68" />
-        <text x="446" y="16" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#6EE7B7">ANIMATION</text>
-        <text x="446" y="32" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#ECFDF5">READY</text>
+        <rect x="432" y="0" width="128" height="40" rx="8" fill="#5C0010" stroke="#B8001F" />
+        <text x="446" y="16" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#E8A0AC">ANIMATION</text>
+        <text x="446" y="32" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#FBEFF1">READY</text>
       </g>
 
       <!-- Left Hero Card -->
-      <rect x="${leftColX}" y="${leftColY}" width="${leftColW}" height="${leftColH}" rx="16" fill="#FFFFFF" stroke="#D8DFDA" stroke-width="1.5" />
-      <text x="${leftColX + 22}" y="${leftColY + 34}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.6" fill="#0F9D68">01 // HERO CHARACTER REFERENCE</text>
-      <rect x="${heroInnerX}" y="${heroInnerY}" width="${heroInnerW}" height="${heroInnerH}" rx="12" fill="#FFFFFF" stroke="#EAEEEB" stroke-width="1.2" />
-      <line x1="${leftColX + 20}" y1="${leftColY + leftColH - 64}" x2="${leftColX + leftColW - 20}" y2="${leftColY + leftColH - 64}" stroke="#EAEEEB" stroke-width="1" />
-      <text x="${leftColX + 22}" y="${leftColY + leftColH - 40}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" letter-spacing="1" fill="#7A8780">SOURCE PROMPT</text>
-      <text x="${leftColX + 22}" y="${leftColY + leftColH - 20}" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#2A332E">${escapeXml(truncate(input.prompt, 76))}</text>
+      <rect x="${leftColX}" y="${leftColY}" width="${leftColW}" height="${leftColH}" rx="16" fill="#FFFFFF" stroke="#DCD5CF" stroke-width="1.5" />
+      <text x="${leftColX + 22}" y="${leftColY + 34}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.6" fill="#B8001F">01 // HERO CHARACTER REFERENCE</text>
+      <rect x="${heroInnerX}" y="${heroInnerY}" width="${heroInnerW}" height="${heroInnerH}" rx="12" fill="#FFFFFF" stroke="#EEEAE7" stroke-width="1.2" />
+      <line x1="${leftColX + 20}" y1="${leftColY + leftColH - 64}" x2="${leftColX + leftColW - 20}" y2="${leftColY + leftColH - 64}" stroke="#EEEAE7" stroke-width="1" />
+      <text x="${leftColX + 22}" y="${leftColY + leftColH - 40}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" letter-spacing="1" fill="#8F8275">SOURCE PROMPT</text>
+      <text x="${leftColX + 22}" y="${leftColY + leftColH - 20}" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#3A2424">${escapeXml(truncate(input.prompt, 76))}</text>
 
       <!-- Palette Card -->
-      <rect x="${rightColX}" y="${paletteY}" width="${rightColW}" height="${paletteH}" rx="16" fill="#FFFFFF" stroke="#D8DFDA" stroke-width="1.5" />
-      <text x="${rightColX + 22}" y="${paletteY + 34}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.6" fill="#0F9D68">02 // LOCKED COLOR PALETTE</text>
-      <text x="${rightColX + rightColW - 22}" y="${paletteY + 34}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#7A8780">${input.palette.length} EXTRACTED SWATCHES</text>
+      <rect x="${rightColX}" y="${paletteY}" width="${rightColW}" height="${paletteH}" rx="16" fill="#FFFFFF" stroke="#DCD5CF" stroke-width="1.5" />
+      <text x="${rightColX + 22}" y="${paletteY + 34}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.6" fill="#B8001F">02 // LOCKED COLOR PALETTE</text>
+      <text x="${rightColX + rightColW - 22}" y="${paletteY + 34}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#8F8275">${input.palette.length} EXTRACTED SWATCHES</text>
       ${paletteSvg}
 
       <!-- Turnaround Card -->
-      <rect x="${rightColX}" y="${turnaroundY}" width="${rightColW}" height="${turnaroundH}" rx="16" fill="#FFFFFF" stroke="#D8DFDA" stroke-width="1.5" />
-      <text x="${rightColX + 22}" y="${turnaroundY + 34}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.6" fill="#0F9D68">03 // ORTHOGRAPHIC TURNAROUND VIEWS</text>
-      <text x="${rightColX + rightColW - 22}" y="${turnaroundY + 34}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#7A8780">FRONT · 3/4 · SIDE · BACK</text>
+      <rect x="${rightColX}" y="${turnaroundY}" width="${rightColW}" height="${turnaroundH}" rx="16" fill="#FFFFFF" stroke="#DCD5CF" stroke-width="1.5" />
+      <text x="${rightColX + 22}" y="${turnaroundY + 34}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.6" fill="#B8001F">03 // ORTHOGRAPHIC TURNAROUND VIEWS</text>
+      <text x="${rightColX + rightColW - 22}" y="${turnaroundY + 34}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#8F8275">FRONT · 3/4 · SIDE · BACK</text>
       ${turnaroundCellsSvg}
-      <line x1="${rightColX + cellPad}" y1="${guideY1}" x2="${rightColX + rightColW - cellPad}" y2="${guideY1}" stroke="#0F9D68" stroke-opacity="0.18" stroke-dasharray="6 6" />
-      <line x1="${rightColX + cellPad}" y1="${guideY2}" x2="${rightColX + rightColW - cellPad}" y2="${guideY2}" stroke="#0F9D68" stroke-opacity="0.18" stroke-dasharray="6 6" />
-      <line x1="${rightColX + cellPad}" y1="${guideY3}" x2="${rightColX + rightColW - cellPad}" y2="${guideY3}" stroke="#0F9D68" stroke-opacity="0.18" stroke-dasharray="6 6" />
+      <line x1="${rightColX + cellPad}" y1="${guideY1}" x2="${rightColX + rightColW - cellPad}" y2="${guideY1}" stroke="#B8001F" stroke-opacity="0.18" stroke-dasharray="6 6" />
+      <line x1="${rightColX + cellPad}" y1="${guideY2}" x2="${rightColX + rightColW - cellPad}" y2="${guideY2}" stroke="#B8001F" stroke-opacity="0.18" stroke-dasharray="6 6" />
+      <line x1="${rightColX + cellPad}" y1="${guideY3}" x2="${rightColX + rightColW - cellPad}" y2="${guideY3}" stroke="#B8001F" stroke-opacity="0.18" stroke-dasharray="6 6" />
 
       <!-- Expressions Card -->
-      <rect x="${rightColX}" y="${expressionsY}" width="${rightColW}" height="${expressionsH}" rx="16" fill="#FFFFFF" stroke="#D8DFDA" stroke-width="1.5" />
-      <text x="${rightColX + 22}" y="${expressionsY + 34}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.6" fill="#0F9D68">04 // CORE FACIAL EXPRESSIONS</text>
-      <text x="${rightColX + rightColW - 22}" y="${expressionsY + 34}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#7A8780">CONSISTENT IDENTITY ANCHORS</text>
+      <rect x="${rightColX}" y="${expressionsY}" width="${rightColW}" height="${expressionsH}" rx="16" fill="#FFFFFF" stroke="#DCD5CF" stroke-width="1.5" />
+      <text x="${rightColX + 22}" y="${expressionsY + 34}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.6" fill="#B8001F">04 // CORE FACIAL EXPRESSIONS</text>
+      <text x="${rightColX + rightColW - 22}" y="${expressionsY + 34}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#8F8275">CONSISTENT IDENTITY ANCHORS</text>
       ${expressionCellsSvg}
 
       <!-- Footer -->
-      <text x="${pad}" y="${height - 18}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#6F7C75">SHEET ID: ${escapeXml(input.sheetId)} · GENERATED WITH SPRIITE CHARACTER ENGINE · CONSISTENT VIDEO / ANIMATION REFERENCE</text>
-      <text x="${width - pad}" y="${height - 18}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#6F7C75">${width} × ${height} PX</text>
+      <text x="${pad}" y="${height - 18}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#7E7266">SHEET ID: ${escapeXml(input.sheetId)} · GENERATED WITH SPRIITE CHARACTER ENGINE · CONSISTENT VIDEO / ANIMATION REFERENCE</text>
+      <text x="${width - pad}" y="${height - 18}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#7E7266">${width} × ${height} PX</text>
     </svg>
   `;
 

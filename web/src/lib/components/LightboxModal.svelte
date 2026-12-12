@@ -111,7 +111,7 @@
 		align-items: center;
 		justify-content: center;
 		padding: 1.25rem;
-		background: #eef1ee;
+		background: #f5f5f5;
 	}
 
 	img {
@@ -120,6 +120,6 @@
 		object-fit: contain;
 		border-radius: 8px;
 		background: #ffffff;
-		box-shadow: 0 6px 24px rgba(17, 22, 20, 0.12);
+		box-shadow: 0 6px 24px rgba(28, 12, 12, 0.12);
 	}
 </style>

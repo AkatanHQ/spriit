@@ -7,7 +7,7 @@
 
 	function contrastText(rgb: [number, number, number]): string {
 		const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
-		return lum > 0.62 ? '#111614' : '#ffffff';
+		return lum > 0.62 ? '#1c0c0c' : '#ffffff';
 	}
 
 	async function copyHex(hex: string) {

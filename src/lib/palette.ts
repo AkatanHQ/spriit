@@ -246,7 +246,7 @@ function escapeXml(input: string): string {
 
 function contrastText(rgb: RGB): string {
   const luminance = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
-  return luminance > 0.62 ? '#141816' : '#FFFFFF';
+  return luminance > 0.62 ? '#1C0C0C' : '#FFFFFF';
 }
 
 export async function renderPaletteImage(
@@ -269,13 +269,13 @@ export async function renderPaletteImage(
       const pct = Math.round(color.ratio * 100);
       return `
         <g transform="translate(${x}, ${cardTop})">
-          <rect x="0" y="0" width="${cardWidth}" height="${cardHeight}" rx="12" fill="#FFFFFF" stroke="#E2E5E2" stroke-width="1.5" />
+          <rect x="0" y="0" width="${cardWidth}" height="${cardHeight}" rx="12" fill="#FFFFFF" stroke="#E6E1DD" stroke-width="1.5" />
           <rect x="8" y="8" width="${cardWidth - 16}" height="104" rx="8" fill="${color.hex}" />
           <text x="18" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="${textOnSwatch}" opacity="0.9">${escapeXml(color.role.toUpperCase())}</text>
           <text x="18" y="98" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="${textOnSwatch}" opacity="0.85">${pct}%</text>
-          <text x="14" y="138" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700" fill="#141816">${color.hex}</text>
-          <text x="14" y="160" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#5A6660">${escapeXml(color.name)}</text>
-          <text x="14" y="177" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8A9690">RGB ${color.rgb.join(', ')}</text>
+          <text x="14" y="138" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700" fill="#1C0C0C">${color.hex}</text>
+          <text x="14" y="160" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#6E6358">${escapeXml(color.name)}</text>
+          <text x="14" y="177" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#9A8E83">RGB ${color.rgb.join(', ')}</text>
         </g>
       `;
     })
@@ -283,9 +283,9 @@ export async function renderPaletteImage(
 
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-      <rect width="${width}" height="${height}" fill="#F6F7F5" />
-      <text x="${padding}" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.8" fill="#0F9D68">COLOR PALETTE</text>
-      <text x="${padding + 148}" y="38" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#5A6660">${escapeXml(characterName)} · ${colors.length} Locked Swatches</text>
+      <rect width="${width}" height="${height}" fill="#F5F5F5" />
+      <text x="${padding}" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.8" fill="#B8001F">COLOR PALETTE</text>
+      <text x="${padding + 148}" y="38" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#6E6358">${escapeXml(characterName)} · ${colors.length} Locked Swatches</text>
       ${cardsSvg}
     </svg>
   `;

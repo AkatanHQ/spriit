@@ -420,7 +420,7 @@ print("Animation Manifest:", sheet["animation_manifest"])`
 		padding: 0.75rem 0.9rem;
 		border-radius: 9px;
 		background: var(--primary-soft);
-		border: 1px solid rgba(15, 157, 104, 0.35);
+		border: 1px solid rgba(184, 0, 31, 0.35);
 	}
 
 	.new-secret strong {

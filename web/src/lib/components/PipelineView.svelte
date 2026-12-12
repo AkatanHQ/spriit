@@ -14,18 +14,15 @@
 		UserRound
 	} from '@lucide/svelte';
 	import type { MasterSheet, PipelineStep, TurnaroundAngle } from '$lib/types';
-	import AnimateStage from './AnimateStage.svelte';
 	import CodeBlock from './CodeBlock.svelte';
 	import PaletteBar from './PaletteBar.svelte';
 
 	let {
 		sheet,
-		onInspectImage,
-		onSheetUpdate
+		onInspectImage
 	}: {
 		sheet: MasterSheet;
 		onInspectImage: (img: { src: string; title: string; subtitle?: string }) => void;
-		onSheetUpdate: (sheet: MasterSheet) => void;
 	} = $props();
 
 	let showManifest = $state(false);
@@ -109,84 +106,6 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 </script>
 
 <div class="pipeline">
-	<!-- Top Pipeline Status Rail -->
-	<div class="card rail">
-		<div class="rail-head">
-			<div class="title-block">
-				<div class="title-row">
-					<h2>{sheet.character_name}</h2>
-					<span
-						class="pill"
-						class:green={sheet.status === 'completed'}
-						class:warn={sheet.status === 'running' || sheet.status === 'queued'}
-						class:danger={sheet.status === 'failed'}
-					>
-						{#if sheet.status === 'running' || sheet.status === 'queued'}
-							<Loader2 size={12} class="spin" /> Running Pipeline
-						{:else if sheet.status === 'completed'}
-							<CheckCircle2 size={12} /> Master Sheet Ready
-						{:else}
-							<AlertCircle size={12} /> Failed
-						{/if}
-					</span>
-					{#if sheet.demo_mode}
-						<span class="pill warn">Demo Preview</span>
-					{/if}
-				</div>
-				<p class="muted prompt-copy">"{sheet.prompt}"</p>
-			</div>
-
-			<div class="meta-pills">
-				<span class="pill mono">{sheet.id}</span>
-				<span class="pill mono">{sheet.style}</span>
-				<span class="pill mono">{sheet.usage.total_images} imgs</span>
-				{#if sheet.usage.total_cost_usd > 0}
-					<span class="pill green mono">${sheet.usage.total_cost_usd.toFixed(4)}</span>
-				{/if}
-			</div>
-		</div>
-
-		<div class="step-track">
-			{#each sheet.steps as step (step.id)}
-				<div
-					class="step-chip"
-					class:done={step.status === 'completed'}
-					class:active={step.status === 'running'}
-					class:error={step.status === 'failed'}
-				>
-					<span class="dot">
-						{#if step.status === 'completed'}
-							<CheckCircle2 size={14} />
-						{:else if step.status === 'running'}
-							<Loader2 size={14} class="spin" />
-						{:else if step.status === 'failed'}
-							<AlertCircle size={14} />
-						{:else}
-							<span class="idle-dot"></span>
-						{/if}
-					</span>
-					<div class="step-text">
-						<strong>{step.title}</strong>
-						{#if step.duration_ms !== null}
-							<small class="mono">{formatDuration(step.duration_ms)}</small>
-						{:else if step.status === 'running'}
-							<small>Generating…</small>
-						{:else}
-							<small>{step.status}</small>
-						{/if}
-					</div>
-				</div>
-			{/each}
-		</div>
-
-		{#if sheet.error}
-			<div class="error-banner">
-				<AlertCircle size={16} />
-				<span>{sheet.error}</span>
-			</div>
-		{/if}
-	</div>
-
 	<!-- FINAL MASTER SHEET SPOTLIGHT (surfaces right at top once ready!) -->
 	{#if sheet.assets.master_sheet}
 		<section class="card master-spotlight">
@@ -262,16 +181,11 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 		</section>
 	{/if}
 
-	<!-- STAGE 6 · ANIMATE (on demand, once the master sheet exists) -->
-	{#if sheet.status === 'completed' && sheet.assets.master_sheet}
-		<AnimateStage {sheet} {onSheetUpdate} {onInspectImage} />
-	{/if}
-
 	<!-- INTERMEDIATE STEPS WEBVIEW -->
 	<div class="stages-header">
 		<Sparkles size={16} />
-		<h3>Live Pipeline — Intermediate Assets</h3>
-		<span class="muted">Each stage feeds its output into the next to lock character identity.</span>
+		<h3>How it was built</h3>
+		<span class="muted">Each stage feeds the next to lock the character’s identity.</span>
 	</div>
 
 	<div class="stage-grid">
@@ -535,124 +449,27 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 		gap: 1.25rem;
 	}
 
-	.rail {
-		padding: 1.2rem 1.35rem;
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-	}
 
-	.rail-head {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		flex-wrap: wrap;
-		gap: 1rem;
-	}
 
-	.title-row {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0.55rem;
-	}
 
-	.prompt-copy {
-		margin: 0.3rem 0 0;
-		font-size: 0.92rem;
-	}
 
-	.meta-pills {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-	}
 
-	.step-track {
-		display: grid;
-		grid-template-columns: repeat(6, minmax(0, 1fr));
-		gap: 0.6rem;
-	}
 
-	.step-chip {
-		display: flex;
-		align-items: center;
-		gap: 0.55rem;
-		padding: 0.6rem 0.7rem;
-		border-radius: 10px;
-		border: 1px solid var(--border);
-		background: var(--bg);
-	}
 
-	.step-chip.active {
-		border-color: var(--primary);
-		background: var(--primary-soft);
-	}
 
-	.step-chip.done {
-		border-color: rgba(15, 157, 104, 0.35);
-		background: #f2fbf7;
-	}
 
-	.step-chip.error {
-		border-color: rgba(198, 40, 40, 0.4);
-		background: var(--danger-soft);
-	}
 
-	.dot {
-		display: inline-flex;
-		color: var(--muted);
-	}
 
-	.step-chip.done .dot,
-	.step-chip.active .dot {
-		color: var(--primary);
-	}
 
-	.step-chip.error .dot {
-		color: var(--danger);
-	}
 
-	.idle-dot {
-		width: 8px;
-		height: 8px;
-		border-radius: 50%;
-		background: var(--border-strong);
-		display: inline-block;
-	}
 
-	.step-text {
-		min-width: 0;
-	}
 
-	.step-text strong {
-		display: block;
-		font-size: 0.78rem;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
 
-	.step-text small {
-		color: var(--muted);
-		font-size: 0.72rem;
-	}
 
-	.error-banner {
-		display: flex;
-		align-items: center;
-		gap: 0.55rem;
-		padding: 0.75rem 0.9rem;
-		border-radius: 9px;
-		background: var(--danger-soft);
-		color: var(--danger);
-		font-weight: 500;
-	}
 
 	.master-spotlight {
 		overflow: hidden;
-		border-color: rgba(15, 157, 104, 0.4);
+		border-color: var(--border);
 	}
 
 	.section-head {
@@ -705,7 +522,7 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 
 	.master-frame {
 		padding: 1.15rem;
-		background: #eef1ee;
+		background: #f5f5f5;
 	}
 
 	.image-trigger {
@@ -722,7 +539,7 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 		width: 100%;
 		height: auto;
 		border-radius: 10px;
-		box-shadow: 0 12px 32px rgba(17, 22, 20, 0.12);
+		box-shadow: 0 12px 32px rgba(28, 12, 12, 0.12);
 	}
 
 	.animation-ready-bar {
@@ -733,7 +550,7 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 		gap: 1rem;
 		padding: 0.95rem 1.25rem;
 		border-top: 1px solid var(--border);
-		background: #f9fbf9;
+		background: #faf8f7;
 	}
 
 	.anim-left {
@@ -853,7 +670,7 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 	.tile-caption {
 		padding: 0.5rem 0.7rem;
 		border-top: 1px solid var(--border);
-		background: #f8faf8;
+		background: #faf8f7;
 		font-size: 0.72rem;
 		font-weight: 700;
 		letter-spacing: 0.04em;
@@ -899,9 +716,6 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 	}
 
 	@media (max-width: 960px) {
-		.step-track {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-		}
 
 		.stage-grid {
 			grid-template-columns: 1fr;

@@ -1,21 +1,25 @@
 :root {
-	--bg: #f6f7f5;
+	/* Company palette: #1c0c0c · #b8001f · #f5f5f5 · #ffffff · #8f8275 */
+	--bg: #f5f5f5;
 	--surface: #ffffff;
-	--surface-muted: #eff2ef;
-	--border: #dfe4e0;
-	--border-strong: #c8d1cb;
-	--text: #111614;
-	--muted: #5f6d66;
-	--primary: #0f9d68;
-	--primary-hover: #0b7d53;
-	--primary-soft: rgba(15, 157, 104, 0.1);
-	--danger: #c62828;
-	--danger-soft: rgba(198, 40, 40, 0.09);
-	--warning: #c97a16;
-	--warning-soft: rgba(201, 122, 22, 0.12);
-	--ink: #111614;
+	--surface-muted: #f5f5f5;
+	--border: #e6e1dd;
+	--border-strong: #cfc6bf;
+	--text: #1c0c0c;
+	--muted: #8f8275;
+	--primary: #b8001f;
+	--primary-hover: #8e0018;
+	--primary-soft: rgba(184, 0, 31, 0.07);
+	--primary-ring: rgba(184, 0, 31, 0.16);
+	--success: #2f9e44;
+	--success-soft: rgba(47, 158, 68, 0.1);
+	--danger: #b8001f;
+	--danger-soft: rgba(184, 0, 31, 0.08);
+	--warning: #b9651a;
+	--warning-soft: rgba(219, 135, 52, 0.13);
+	--ink: #1c0c0c;
 	--radius: 12px;
-	--shadow: 0 1px 2px rgba(17, 22, 20, 0.05), 0 4px 14px rgba(17, 22, 20, 0.04);
+	--shadow: 0 1px 2px rgba(28, 12, 12, 0.05), 0 4px 14px rgba(28, 12, 12, 0.04);
 	color-scheme: light;
 	font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
 	font-size: 14px;
@@ -68,8 +72,8 @@ pre {
 	padding: 1rem 1.15rem;
 	overflow-x: auto;
 	border-radius: 10px;
-	background: #111614;
-	color: #e9f2ed;
+	background: #1c0c0c;
+	color: #f5f5f5;
 	font-size: 0.8rem;
 	line-height: 1.6;
 }
@@ -138,7 +142,7 @@ pre code {
 }
 
 .btn-dark:hover:not(:disabled) {
-	background: #232d29;
+	background: #3a2424;
 }
 
 .btn-danger {
@@ -147,7 +151,7 @@ pre code {
 
 .btn-danger:hover:not(:disabled) {
 	background: var(--danger-soft);
-	border-color: rgba(198, 40, 40, 0.3);
+	border-color: rgba(184, 0, 31, 0.3);
 }
 
 .pill {
@@ -163,8 +167,8 @@ pre code {
 }
 
 .pill.green {
-	background: var(--primary-soft);
-	color: var(--primary);
+	background: var(--success-soft);
+	color: var(--success);
 }
 
 .pill.warn {
@@ -194,9 +198,19 @@ input:focus,
 select:focus,
 textarea:focus {
 	border-color: var(--primary);
-	box-shadow: 0 0 0 3px rgba(15, 157, 104, 0.14);
+	box-shadow: 0 0 0 3px var(--primary-ring);
 }
 
 .mono {
 	font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.spin {
+	animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
 }

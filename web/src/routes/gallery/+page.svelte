@@ -168,7 +168,7 @@
 	.thumb {
 		display: block;
 		aspect-ratio: 3 / 2;
-		background: #eef1ee;
+		background: #f5f5f5;
 		border-bottom: 1px solid var(--border);
 		overflow: hidden;
 	}
@@ -225,7 +225,7 @@
 		width: 16px;
 		height: 16px;
 		border-radius: 50%;
-		border: 1px solid rgba(17, 22, 20, 0.15);
+		border: 1px solid rgba(28, 12, 12, 0.15);
 	}
 
 	.small-id {

@@ -61,7 +61,7 @@
 		border-radius: 11px;
 		overflow: hidden;
 		border: 1px solid #242d29;
-		background: #111614;
+		background: #1c0c0c;
 	}
 
 	.code-head {
@@ -92,7 +92,7 @@
 	}
 
 	.tab.active {
-		background: rgba(15, 157, 104, 0.2);
+		background: rgba(184, 0, 31, 0.2);
 		color: #6ee7b7;
 	}
 

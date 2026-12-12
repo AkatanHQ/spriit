@@ -40,10 +40,10 @@
 			<a href="/" class="brand">
 				<span class="logo-mark" aria-hidden="true">
 					<svg width="26" height="26" viewBox="0 0 26 26" fill="none">
-						<rect width="26" height="26" rx="7" fill="#0F9D68" />
+						<rect width="26" height="26" rx="7" fill="#B8001F" />
 						<rect x="6" y="7" width="5" height="5" rx="1" fill="#FFFFFF" />
 						<rect x="15" y="7" width="5" height="5" rx="1" fill="#FFFFFF" />
-						<rect x="6" y="15" width="14" height="5" rx="1.5" fill="#A7F3D0" />
+						<rect x="6" y="15" width="14" height="5" rx="1.5" fill="#F5F5F5" opacity="0.65" />
 					</svg>
 				</span>
 				<span class="brand-text">
@@ -84,7 +84,7 @@
 		</div>
 	</header>
 
-	<main class="main">
+	<main class="main" class:wide={$page.url.pathname === '/'}>
 		{@render children()}
 	</main>
 </div>
@@ -163,7 +163,7 @@
 	}
 
 	.topbar-inner {
-		max-width: 1320px;
+		max-width: 1680px;
 		margin: 0 auto;
 		padding: 0.7rem 1.5rem;
 		display: flex;
@@ -242,9 +242,9 @@
 	}
 
 	.key-status.ready {
-		border-color: rgba(15, 157, 104, 0.35);
-		background: var(--primary-soft);
-		color: var(--primary);
+		border-color: rgba(47, 158, 68, 0.35);
+		background: var(--success-soft);
+		color: var(--success);
 	}
 
 	.main {
@@ -255,6 +255,11 @@
 		padding: 1.65rem 1.5rem 3.5rem;
 	}
 
+	.main.wide {
+		max-width: 1680px;
+		padding-top: 1.25rem;
+	}
+
 	.modal-backdrop {
 		position: fixed;
 		inset: 0;
@@ -263,7 +268,7 @@
 		align-items: center;
 		justify-content: center;
 		padding: 1.5rem;
-		background: rgba(17, 22, 20, 0.55);
+		background: rgba(28, 12, 12, 0.55);
 	}
 
 	.modal-card {
