@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+data/
+web/.svelte-kit/
+web/dist/
+web/node_modules/
+sdk/dist/
+sdk/node_modules/
+.DS_Store
+*.log
