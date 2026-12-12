@@ -4,7 +4,7 @@
 
 ## How the pipeline works
 
-1. **Stage 1 · Hero Character** — Generates a canonical full-body character render from your prompt via OpenRouter (`POST /api/v1/images`).
+1. **Stage 1 · Hero Character** — Generates a canonical full-body character render from your prompt via OpenRouter (`POST /api/v1/images`). Optionally pass a **reference image** (sketch, photo, existing sprite): the hero is redrawn from it in the chosen style, e.g. `style: 'pixel-art'` to pixelate it. The prompt becomes optional when a reference is given.
 2. **Stage 2 · Locked Color Palette** — Extracts dominant HEX swatches directly from the Stage 1 image (excluding background) and renders a swatch card.
 3. **Stage 3 · Multi-Angle Turnaround** — Passes the Stage 1 Hero image as a visual reference (`input_references`) + locked HEX palette to generate **Front, 3/4, Side, and Back** views.
 4. **Stage 4 · Core Expressions** — Passes **both** the Stage 1 Hero image **and** the Stage 3 Turnaround strip as dual references to generate consistent core faces (**happy, sad, angry, surprised**, or custom expressions).
@@ -45,6 +45,7 @@ const spriite = new Spriite({
 
 const sheet = await spriite.sheets.create({
   prompt: 'create a wizard with a green hat and a staff in pixel art',
+  // reference_image: `data:image/png;base64,${fs.readFileSync('sketch.png', 'base64')}`,
   style: 'pixel-art',
   model: 'google/gemini-3.1-flash-image',
   expressions: ['happy', 'sad', 'angry', 'surprised'],

@@ -31,7 +31,7 @@ export function createApp(deps: AppDependencies = {}) {
       credentials: false,
     })
   );
-  app.use(express.json({ limit: '4mb' }));
+  app.use(express.json({ limit: '16mb' }));
 
   app.get('/healthz', (_req, res) => {
     res.json({
@@ -103,6 +103,17 @@ export function createApp(deps: AppDependencies = {}) {
     if (err instanceof OpenRouterError) {
       res.status(err.statusCode).json({
         error: { code: 'openrouter_error', message: err.message },
+      });
+      return;
+    }
+    // Body-parser errors (e.g. 413 payload too large, 400 bad JSON) carry their own status.
+    const status = (err as { status?: unknown })?.status;
+    if (typeof status === 'number' && status >= 400 && status < 500) {
+      res.status(status).json({
+        error: {
+          code: status === 413 ? 'payload_too_large' : 'bad_request',
+          message: status === 413 ? 'Request too large: keep reference images under ~10 MB.' : (err as Error).message,
+        },
       });
       return;
     }

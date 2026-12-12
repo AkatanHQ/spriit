@@ -258,7 +258,9 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 					<span class="step-badge"><UserRound size={15} /></span>
 					<div>
 						<h4>Stage 1 · Canonical Hero Character</h4>
-						<p class="muted">Base full-body identity generated from prompt</p>
+						<p class="muted">
+							{sheet.assets.reference ? 'Redrawn from your reference image in the chosen style' : 'Base full-body identity generated from prompt'}
+						</p>
 					</div>
 				</div>
 				<span
@@ -270,31 +272,50 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 				</span>
 			</header>
 
-			<div class="stage-body">
-				{#if sheet.assets.character}
-					<button
-						type="button"
-						class="asset-tile hero-tile"
-						onclick={() =>
-							onInspectImage({
-								src: sheet.assets.character!.url,
-								title: 'Stage 1 · Hero Character',
-								subtitle: sheet.assets.character!.prompt
-							})}
-					>
-						<img src={sheet.assets.character.url} alt="Hero character" />
-						<span class="tile-caption mono">
-							HERO · {sheet.assets.character.width}×{sheet.assets.character.height}
-						</span>
-					</button>
-				{:else if stepById('character')?.status === 'running'}
-					<div class="skeleton tall">
-						<Loader2 size={24} class="spin" />
-						<span>Generating canonical character via OpenRouter…</span>
-					</div>
-				{:else}
-					<div class="skeleton tall">Waiting for pipeline start…</div>
+			<div class="stage-body" class:with-ref={Boolean(sheet.assets.reference)}>
+				{#if sheet.assets.reference}
+					<figure class="ref-col">
+						<button
+							type="button"
+							class="asset-tile hero-tile"
+							onclick={() =>
+								onInspectImage({
+									src: sheet.assets.reference!.url,
+									title: 'Your reference image'
+								})}
+						>
+							<img src={sheet.assets.reference.url} alt="Reference" />
+							<span class="tile-caption mono">REFERENCE</span>
+						</button>
+					</figure>
+					<span class="ref-arrow" aria-hidden="true">→</span>
 				{/if}
+				<div class="hero-col">
+					{#if sheet.assets.character}
+						<button
+							type="button"
+							class="asset-tile hero-tile"
+							onclick={() =>
+								onInspectImage({
+									src: sheet.assets.character!.url,
+									title: 'Stage 1 · Hero Character',
+									subtitle: sheet.assets.character!.prompt
+								})}
+						>
+							<img src={sheet.assets.character.url} alt="Hero character" />
+							<span class="tile-caption mono">
+								HERO · {sheet.assets.character.width}×{sheet.assets.character.height}
+							</span>
+						</button>
+					{:else if stepById('character')?.status === 'running'}
+						<div class="skeleton tall">
+							<Loader2 size={24} class="spin" />
+							<span>Generating canonical character via OpenRouter…</span>
+						</div>
+					{:else}
+						<div class="skeleton tall">Waiting for pipeline start…</div>
+					{/if}
+				</div>
 			</div>
 		</section>
 
@@ -589,6 +610,22 @@ console.log('Animation manifest:', sheet.animation_manifest);`
 
 	.placeholder strong {
 		color: var(--text);
+	}
+
+	.stage-body.with-ref {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		align-items: center;
+		gap: 1rem;
+	}
+
+	.ref-col {
+		margin: 0;
+	}
+
+	.ref-arrow {
+		color: var(--muted);
+		font-size: 1.4rem;
 	}
 
 	/* A single panel fills the pane now, so keep the tall hero render from blowing up. */

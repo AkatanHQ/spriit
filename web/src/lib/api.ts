@@ -57,6 +57,7 @@ export async function createSheetJob(payload: {
 	model: string;
 	generation_mode: GenerationMode;
 	expressions: string[];
+	reference_image?: string;
 	demo: boolean;
 }): Promise<MasterSheet> {
 	const res = await fetch('/v1/sheets', {

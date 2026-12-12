@@ -227,6 +227,58 @@ describe('Spriite Master Sheet Pipeline & API', () => {
     assert.equal(animated.animations?.idle?.status, 'completed');
   });
 
+  it('redraws the hero from a reference image and accepts an empty prompt with one', async () => {
+    const refPng = await sharp({
+      create: { width: 2400, height: 1800, channels: 4, background: { r: 200, g: 40, b: 60, alpha: 1 } },
+    })
+      .png()
+      .toBuffer();
+
+    spyGenerator.calls.length = 0;
+    const res = await fetch(`${baseUrl}/v1/sheets`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        style: 'pixel-art',
+        generation_mode: 'fast',
+        reference_image: `data:image/png;base64,${refPng.toString('base64')}`,
+        wait: true,
+      }),
+    });
+    assert.equal(res.status, 201);
+    const sheet = (await res.json()) as { status: string; character_name: string; assets: { reference?: { url: string; width: number } } };
+    assert.equal(sheet.status, 'completed');
+    assert.equal(sheet.character_name, 'Reference Character');
+
+    // Stored, and downscaled to ≤1536px
+    assert.ok(sheet.assets.reference);
+    assert.equal(sheet.assets.reference.width, 1536);
+    assert.equal((await fetch(sheet.assets.reference.url)).status, 200);
+
+    // Stage 1 receives the reference; later stages still anchor on the hero
+    const hero = spyGenerator.calls[0]!;
+    assert.equal(hero.references?.length, 1);
+    assert.match(hero.prompt, /Redraw the character from the attached reference image/);
+    assert.match(hero.prompt, /pixel art/);
+  });
+
+  it('rejects sheets with neither prompt nor reference, and unreadable reference images', async () => {
+    const empty = await fetch(`${baseUrl}/v1/sheets`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: '', demo: true }),
+    });
+    assert.equal(empty.status, 422);
+
+    const junk = await fetch(`${baseUrl}/v1/sheets`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: 'a knight', demo: true, reference_image: `data:image/png;base64,${Buffer.from('not an image at all, honestly').toString('base64')}` }),
+    });
+    assert.equal(junk.status, 422);
+    assert.equal(((await junk.json()) as { error: { code: string } }).error.code, 'invalid_reference_image');
+  });
+
   it('creates, lists, and revokes API keys', async () => {
     const createRes = await fetch(`${baseUrl}/v1/api-keys`, {
       method: 'POST',

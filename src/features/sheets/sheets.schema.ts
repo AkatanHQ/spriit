@@ -12,8 +12,9 @@ export const stylePresetSchema = z.enum([
 
 export const generationModeSchema = z.enum(['detailed', 'fast']);
 
-export const createSheetSchema = z.object({
-  prompt: z.string().trim().min(3, 'Prompt must be at least 3 characters').max(1200),
+export const createSheetSchema = z
+  .object({
+  prompt: z.string().trim().max(1200).default(''),
   character_name: z.string().trim().min(1).max(80).optional(),
   style: stylePresetSchema.default('auto'),
   model: z.string().trim().min(3).max(160).optional(),
@@ -23,9 +24,15 @@ export const createSheetSchema = z.object({
     .min(1)
     .max(6)
     .default(['happy', 'sad', 'angry', 'surprised']),
+  // ~10 MB image once base64-encoded; the web app downscales before sending.
+  reference_image: z.string().trim().min(32).max(14_000_000).optional(),
   wait: z.boolean().default(false),
   demo: z.boolean().default(false),
-});
+  })
+  .refine((v) => v.prompt.length >= 3 || Boolean(v.reference_image), {
+    message: 'Describe your character (at least 3 characters) or add a reference image',
+    path: ['prompt'],
+  });
 
 export type CreateSheetPayload = z.infer<typeof createSheetSchema>;
 

@@ -76,6 +76,8 @@ export interface ExpressionAssets {
 }
 
 export interface SheetAssets {
+  /** Optional user-supplied reference the hero character is redrawn from. */
+  reference?: ImageAsset | null;
   character: ImageAsset | null;
   palette: {
     colors: PaletteColor[];
@@ -168,6 +170,8 @@ export interface CreateSheetInput {
   model?: string;
   generation_mode?: GenerationMode;
   expressions?: string[];
+  /** Reference image as a data URL (data:image/png;base64,…) or raw base64. */
+  reference_image?: string;
   wait?: boolean;
   demo?: boolean;
 }

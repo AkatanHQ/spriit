@@ -38,10 +38,19 @@ export function createSheetsRouter(service: SheetsService): Router {
 
       const headerOpenRouterKey = req.get('x-openrouter-key')?.trim();
       const publicBaseUrl = resolvePublicBaseUrl(req);
-      const sheet = await service.createSheet(parsed.data, {
-        openRouterApiKey: headerOpenRouterKey || undefined,
-        publicBaseUrl: publicBaseUrl || undefined,
-      });
+      let sheet;
+      try {
+        sheet = await service.createSheet(parsed.data, {
+          openRouterApiKey: headerOpenRouterKey || undefined,
+          publicBaseUrl: publicBaseUrl || undefined,
+        });
+      } catch (err) {
+        if (err instanceof SheetRequestError) {
+          res.status(err.statusCode).json({ error: { code: err.code, message: err.message } });
+          return;
+        }
+        throw err;
+      }
 
       const status = parsed.data.wait
         ? sheet.status === 'failed'

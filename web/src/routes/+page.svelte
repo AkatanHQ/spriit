@@ -5,13 +5,16 @@
 	import {
 		Clapperboard,
 		Cpu,
+		ImagePlus,
 		Layers,
 		Loader2,
 		Plus,
 		SlidersHorizontal,
 		Wand2,
+		X,
 		Zap
 	} from '@lucide/svelte';
+	import { prepareReferenceImage, type PreparedImage } from '$lib/image';
 	import {
 		createAnimations,
 		createSheetJob,
@@ -86,6 +89,10 @@
 	let selectedExpressions = $state<string[]>([...DEFAULT_EXPRESSIONS]);
 	let customExpression = $state('');
 	let demoMode = $state(false);
+	let reference = $state<PreparedImage | null>(null);
+	let referenceError = $state<string | null>(null);
+	let dragOver = $state(false);
+	let fileInput: HTMLInputElement | undefined = $state();
 
 	// Animate composer
 	let animActions = $state<AnimationAction[]>(['idle', 'walk', 'run', 'fight', 'jump']);
@@ -163,13 +170,32 @@
 		characterName = ex.name;
 	}
 
+	async function useReferenceFile(file: File | undefined | null) {
+		if (!file) return;
+		referenceError = null;
+		try {
+			reference = await prepareReferenceImage(file);
+		} catch (err) {
+			referenceError = err instanceof Error ? err.message : 'Could not read that image.';
+		}
+	}
+
+	function handlePaste(event: ClipboardEvent) {
+		if (mode !== 'sheet' || isRunning) return;
+		const file = [...(event.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
+		if (file) {
+			event.preventDefault();
+			useReferenceFile(file);
+		}
+	}
+
 	async function handleGenerate(event: SubmitEvent) {
 		event.preventDefault();
 		formError = null;
 
 		const trimmed = prompt.trim();
-		if (trimmed.length < 3) {
-			formError = 'Describe your character first (at least 3 characters).';
+		if (trimmed.length < 3 && !reference) {
+			formError = 'Describe your character (at least 3 characters) or add a reference image.';
 			return;
 		}
 		if (!demoMode && !health?.openrouter_configured && !getSavedOpenRouterKey()) {
@@ -187,6 +213,7 @@
 				model,
 				generation_mode: generationMode,
 				expressions: selectedExpressions,
+				reference_image: reference?.dataUrl,
 				demo: demoMode
 			});
 			activeSheet = created;
@@ -263,6 +290,8 @@
 	);
 </script>
 
+<svelte:window onpaste={handlePaste} />
+
 <div class="studio">
 	<!-- LEFT · COMPOSER -->
 	<aside class="card composer">
@@ -299,7 +328,9 @@
 							id="character-prompt"
 							rows="4"
 							bind:value={prompt}
-							placeholder="e.g. a wizard with a green hat and a staff in pixel art"
+							placeholder={reference
+								? 'Optional with a reference, e.g. “make it a pixel-art knight”'
+								: 'e.g. a wizard with a green hat and a staff in pixel art'}
 							disabled={isRunning}
 						></textarea>
 						<div class="examples">
@@ -314,6 +345,64 @@
 								</button>
 							{/each}
 						</div>
+					</div>
+
+					<div class="field">
+						<span class="label">Reference image <small class="muted">(optional)</small></span>
+						{#if reference}
+							<div class="ref-card">
+								<img src={reference.dataUrl} alt="Reference" />
+								<div class="ref-meta">
+									<strong title={reference.name}>{reference.name}</strong>
+									<small class="muted mono">{reference.width}×{reference.height}</small>
+									<small class="muted">Redrawn as your character in the chosen art style.</small>
+								</div>
+								<button
+									type="button"
+									class="ref-remove"
+									onclick={() => (reference = null)}
+									disabled={isRunning}
+									aria-label="Remove reference image"
+								>
+									<X size={14} />
+								</button>
+							</div>
+						{:else}
+							<button
+								type="button"
+								class="dropzone"
+								class:over={dragOver}
+								disabled={isRunning}
+								onclick={() => fileInput?.click()}
+								ondragover={(e) => {
+									e.preventDefault();
+									dragOver = true;
+								}}
+								ondragleave={() => (dragOver = false)}
+								ondrop={(e) => {
+									e.preventDefault();
+									dragOver = false;
+									useReferenceFile(e.dataTransfer?.files?.[0]);
+								}}
+							>
+								<ImagePlus size={18} />
+								<span><b>Drop</b>, <b>paste</b> or <u>browse</u> an image</span>
+								<small class="muted">A sketch, photo or existing sprite to base the character on</small>
+							</button>
+						{/if}
+						<input
+							bind:this={fileInput}
+							type="file"
+							accept="image/png,image/jpeg,image/webp,image/gif"
+							hidden
+							onchange={(e) => {
+								useReferenceFile(e.currentTarget.files?.[0]);
+								e.currentTarget.value = '';
+							}}
+						/>
+						{#if referenceError}
+							<small class="ref-error">{referenceError}</small>
+						{/if}
 					</div>
 
 					<label class="field">
@@ -688,6 +777,104 @@
 		min-width: 0;
 	}
 
+	.dropzone {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.25rem;
+		width: 100%;
+		padding: 0.85rem;
+		border: 1.5px dashed var(--border-strong);
+		border-radius: 10px;
+		background: var(--surface-muted);
+		color: var(--text);
+		font: inherit;
+		font-size: 0.84rem;
+		cursor: pointer;
+		transition: border-color 0.12s ease, background 0.12s ease;
+	}
+
+	.dropzone :global(svg) {
+		color: var(--primary);
+	}
+
+	.dropzone u {
+		color: var(--primary);
+		text-decoration: none;
+		font-weight: 600;
+	}
+
+	.dropzone small {
+		font-size: 0.74rem;
+	}
+
+	.dropzone:hover:not(:disabled),
+	.dropzone.over {
+		border-color: var(--primary);
+		background: var(--primary-soft);
+	}
+
+	.ref-card {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+		padding: 0.5rem;
+		border: 1px solid var(--border);
+		border-radius: 10px;
+		background: var(--surface-muted);
+	}
+
+	.ref-card img {
+		width: 64px;
+		height: 64px;
+		flex-shrink: 0;
+		object-fit: contain;
+		border-radius: 7px;
+		border: 1px solid var(--border);
+		background: #ffffff;
+		image-rendering: auto;
+	}
+
+	.ref-meta {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-width: 0;
+		line-height: 1.3;
+	}
+
+	.ref-meta strong {
+		overflow: hidden;
+		font-size: 0.84rem;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.ref-meta small {
+		font-size: 0.72rem;
+	}
+
+	.ref-remove {
+		display: inline-flex;
+		align-self: flex-start;
+		padding: 0.3rem;
+		border: 1px solid var(--border);
+		border-radius: 7px;
+		background: var(--surface);
+		color: var(--muted);
+		cursor: pointer;
+	}
+
+	.ref-remove:hover:not(:disabled) {
+		color: var(--primary);
+		border-color: var(--primary);
+	}
+
+	.ref-error {
+		color: var(--danger);
+		font-size: 0.78rem;
+	}
+
 	.examples {
 		display: flex;
 		flex-wrap: wrap;
@@ -847,12 +1034,12 @@
 	.output {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
+		gap: 0.75rem;
 		min-width: 0;
 	}
 
 	.output-head {
-		padding: 1rem 1.2rem;
+		padding: 0.6rem 0.9rem;
 	}
 
 	.output-body {

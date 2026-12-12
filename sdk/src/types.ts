@@ -56,12 +56,18 @@ export interface SpriiteConfig {
 }
 
 export interface CreateSheetOptions {
-  prompt: string;
+  /** Character description. Optional when `reference_image` is given. */
+  prompt?: string;
   character_name?: string;
   style?: StylePreset;
   model?: string;
   generation_mode?: GenerationMode;
   expressions?: string[];
+  /**
+   * Optional reference image (data URL like `data:image/png;base64,…` or bare base64). The hero
+   * character is redrawn from it in the chosen `style`, e.g. turn a sketch or photo into pixel art.
+   */
+  reference_image?: string;
   /** Wait for all 4 pipeline stages to finish before resolving. Defaults to true in the SDK. */
   wait?: boolean;
   /** Run offline demo preview without calling OpenRouter. */
@@ -122,6 +128,7 @@ export interface MasterSheet {
   requested_expressions: string[];
   steps: PipelineStep[];
   assets: {
+    reference?: ImageAsset | null;
     character: ImageAsset | null;
     palette: { colors: PaletteColor[]; image: ImageAsset | null } | null;
     turnaround: {

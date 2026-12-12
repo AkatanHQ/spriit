@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import sharp from 'sharp';
 import { EventEmitter } from 'node:events';
 import { config } from '../../config.js';
 import {
@@ -86,6 +87,24 @@ function inferStyleFromPrompt(prompt: string, requested?: StylePreset): StylePre
   if (lower.includes('watercolor')) return 'watercolor';
   if (lower.includes('comic')) return 'comic';
   return 'auto';
+}
+
+/**
+ * Accepts a data URL or bare base64 image, verifies it really is an image, and normalizes it to a
+ * PNG of at most 1536px on the long side (plenty for a reference, and keeps OpenRouter payloads small).
+ */
+async function decodeReferenceImage(input: string): Promise<Buffer> {
+  const match = input.match(/^data:image\/[a-z0-9.+-]+;base64,(.*)$/is);
+  const raw = Buffer.from((match?.[1] ?? input).replace(/\s+/g, ''), 'base64');
+  try {
+    return await sharp(raw, { animated: false })
+      .rotate()
+      .resize(1536, 1536, { fit: 'inside', withoutEnlargement: true })
+      .png()
+      .toBuffer();
+  } catch {
+    throw new SheetRequestError(422, 'invalid_reference_image', 'reference_image is not a readable PNG, JPEG, WebP or GIF image.');
+  }
 }
 
 function createAnimateStep(): PipelineStep {
@@ -239,8 +258,12 @@ export class SheetsService {
   async createSheet(input: CreateSheetInput, options: RunOptions = {}): Promise<MasterSheet> {
     const id = `sht_${crypto.randomBytes(6).toString('hex')}`;
     const now = new Date().toISOString();
+    const referenceBuffer = input.reference_image ? await decodeReferenceImage(input.reference_image) : null;
+    input = { ...input, prompt: input.prompt?.trim() ?? '' };
     const style = inferStyleFromPrompt(input.prompt, input.style);
-    const characterName = input.character_name?.trim() || inferCharacterName(input.prompt);
+    const characterName =
+      input.character_name?.trim() ||
+      (input.prompt ? inferCharacterName(input.prompt) : 'Reference Character');
     const model = input.model?.trim() || config.defaultModel;
     const generationMode = input.generation_mode ?? 'detailed';
     const expressions = (input.expressions?.length ? input.expressions : ['happy', 'sad', 'angry', 'surprised']).map((e) =>
@@ -301,10 +324,21 @@ export class SheetsService {
       updated_at: now,
     };
 
+    if (referenceBuffer) {
+      sheet.assets.reference = await this.storage.saveImage({
+        sheetId: id,
+        id: 'reference',
+        label: 'Reference Image',
+        filename: 'reference.png',
+        buffer: referenceBuffer,
+        publicBaseUrl: options.publicBaseUrl ?? config.publicBaseUrl,
+      });
+    }
+
     this.liveSheets.set(id, sheet);
     await this.storage.saveSheet(sheet);
 
-    const job = this.runPipeline(sheet, model, options).finally(() => {
+    const job = this.runPipeline(sheet, model, options, referenceBuffer).finally(() => {
       this.activeJobs.delete(id);
     });
     this.activeJobs.set(id, job);
@@ -526,7 +560,8 @@ export class SheetsService {
   private async runPipeline(
     sheet: MasterSheet,
     model: string,
-    options: RunOptions
+    options: RunOptions,
+    referenceBuffer: Buffer | null = null
   ): Promise<MasterSheet> {
     const generator = options.generatorOverride ?? (sheet.demo_mode ? this.demoGenerator : this.liveGenerator);
     const styleDirective = STYLE_DIRECTIVES[sheet.style];
@@ -552,7 +587,9 @@ export class SheetsService {
       this.setStep(sheet, 'character', 'running');
 
       const heroPrompt = [
-        `Character design concept art for "${sheet.character_name}": ${sheet.prompt}.`,
+        referenceBuffer
+          ? `Redraw the character from the attached reference image as character design concept art for "${sheet.character_name}"${sheet.prompt ? `: ${sheet.prompt}` : ''}. Keep their identity, face, silhouette, outfit, accessories and colours recognisable from the reference, but fully re-render them in the target style (do not copy the reference's background, framing or rendering).`
+          : `Character design concept art for "${sheet.character_name}": ${sheet.prompt}.`,
         `Style: ${styleDirective}.`,
         'Full-body standing character from head to toe, neutral standing pose, facing forward, centered cleanly on a solid pure white studio background (#FFFFFF).',
         'Crisp silhouette, consistent lighting, production animation model sheet quality, no text, no labels, no watermark, no extra props floating in background.',
@@ -562,6 +599,7 @@ export class SheetsService {
         model,
         prompt: heroPrompt,
         aspectRatio: '3:4',
+        references: referenceBuffer ? [{ buffer: referenceBuffer, mimeType: 'image/png' }] : undefined,
         apiKey: options.openRouterApiKey,
       });
       recordUsage(heroResult.costUsd, heroResult.latencyMs);

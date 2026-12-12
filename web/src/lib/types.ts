@@ -91,6 +91,7 @@ export interface MasterSheet {
 	requested_expressions: string[];
 	steps: PipelineStep[];
 	assets: {
+		reference?: ImageAsset | null;
 		character: ImageAsset | null;
 		palette: { colors: PaletteColor[]; image: ImageAsset | null } | null;
 		turnaround: {
